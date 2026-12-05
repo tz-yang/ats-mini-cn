@@ -125,20 +125,20 @@ int8_t menuIdx = MENU_VOLUME;
 
 static const char *menu[] =
 {
-  "Mode",
-  "Band",
-  "Volume",
+  "模式",
+  "频段",
+  "音量",
   "VFO A/B",
-  "Step",
-  "Seek",
-  "Scan",
-  "Memory",
-  "Squelch",
-  "Bandwidth",
-  "AGC/ATTN",
+  "步进",
+  "自动搜索",
+  "扫描",
+  "记忆",
+  "静噪",
+  "带宽",
+  "AGC/衰减",
   "AVC",
-  "SoftMute",
-  "Settings",
+  "软静音",
+  "设置",
 };
 
 //
@@ -179,31 +179,31 @@ int8_t settingsIdx = MENU_BRIGHTNESS;
 
 static const char *settings[] =
 {
-  "Brightness",
-  "Date/Time",
-  "UTC Offset",
-  "Sleep Timer",
-  "Sleep Mode",
-  "Off Timer",
-  "Theme",
-  "UI Layout",
-  "Zoom Menu",
-  "Scroll Dir.",
-  "Enc. Accel.",
+  "亮度",
+  "日期/时间",
+  "时区",
+  "睡眠定时",
+  "睡眠模式",
+  "关机定时",
+  "主题",
+  "UI布局",
+  "菜单缩放",
+  "滚动方向",
+  "编码器加速",
   "RDS",
-  "FM Stereo",
-  "FM Region",
-  "Capacitor",
-  "Amp Class",
-  "Calibration",
-  "DSP Patches",
-  "Load EiBi",
-  "Update FW",
-  "USB Port",
-  "TCP Port",
-  "Bluetooth",
+  "FM立体声",
+  "FM地区",
+  "电容",
+  "功放类别",
+  "校准",
+  "DSP补丁",
+  "加载EiBi",
+  "更新固件",
+  "USB端口",
+  "TCP端口",
+  "蓝牙",
   "Wi-Fi",
-  "About",
+  "关于",
 };
 
 //
@@ -211,9 +211,9 @@ static const char *settings[] =
 //
 const FMRegion fmRegions[] = {
   // 50uS de-emphasis
-  { 0x1, "EU/JP/AU" },
+  { 0x1, "欧/日/澳" },
   // 75uS de-emphasis
-  { 0x2, "US" },
+  { 0x2, "美国" },
 };
 
 int getTotalFMRegions() { return(ITEM_COUNT(fmRegions)); }
@@ -231,7 +231,7 @@ int getTotalModes() { return(ITEM_COUNT(bandModeDesc)); }
 //
 
 uint8_t fmStereoIdx = FM_STEREO_AUTO;
-const char *const fmStereoDesc[] = { "Auto", "Mono" };
+const char *const fmStereoDesc[] = { "自动", "单声道" };
 
 int getTotalFMStereoModes() { return(ITEM_COUNT(fmStereoDesc)); }
 
