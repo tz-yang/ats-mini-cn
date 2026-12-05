@@ -263,8 +263,9 @@ static inline int utf8_decode(const char* s, size_t len, size_t& pos, uint32_t& 
 }
 
 // ===== Draw string with mixed CJK + ASCII =====
+// color: RGB565 color for CJK glyphs (0xFFFF = white)
 uint32_t cn_font_draw_string(LGFX_Sprite& spr, const char* str, size_t len,
-                              int x, int y, uint32_t color,
+                              int x, int y, uint16_t color,
                               const lgfx::IFont* ascii_font) {
     uint32_t cx = x;
     size_t pos = 0;
@@ -275,16 +276,17 @@ uint32_t cn_font_draw_string(LGFX_Sprite& spr, const char* str, size_t len,
         
         const uint8_t* bmp = cn_font_get(cp);
         if (bmp) {
-            // Draw CJK glyph as 1bpp bitmap
-            spr.drawBitmap(cx, y, bmp, 14, 14, 1, color);
+            // Draw CJK glyph as 1bpp bitmap using current text color
+            // drawBitmap with 6 params: x, y, data, w, h, color
+            spr.drawBitmap(cx, y, bmp, 14, 14, color);
             cx += 14;
         } else {
             // Fallback: draw ASCII char using provided font
             char buf[5] = {0};
             memcpy(buf, str + pos - cb, cb);
             if (ascii_font) spr.setFont(ascii_font);
-            int adv = spr.drawString(buf, cx, y);
-            cx += (adv > 0 ? adv : 6);  // fallback advance
+            spr.drawString(buf, cx, y);
+            cx += 6;  // rough fallback advance for ASCII
         }
     }
     return cx - x;

@@ -14,8 +14,9 @@ const uint8_t* cn_font_get(uint32_t codepoint);
 // UTF-8 aware draw helper: draws CJK chars from str using cn_font,
 // ASCII chars using the provided fallback font.
 // Text is drawn left-to-right, returns total advance width.
+// color: RGB565 for CJK glyphs (0xFFFF=white)
 uint32_t cn_font_draw_string(LGFX_Sprite& spr, const char* str, size_t len,
-                              int x, int y, uint32_t color,
+                              int x, int y, uint16_t color,
                               const lgfx::IFont* ascii_font);
 
 #endif
