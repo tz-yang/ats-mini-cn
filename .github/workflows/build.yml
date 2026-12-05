@@ -28,19 +28,22 @@ on:
         type: string
         required: false
 
+# jobs:
+#   tests:
+#     name: Unit tests
+#     runs-on: ubuntu-24.04
+#     permissions:
+#       contents: read
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v6
+#         with:
+#           fetch-tags: false
+#           ref: "${{ github.event.inputs.revision || github.ref }}"
+#       - name: Run unit tests
+#         run: make -C ats-mini test
+
 jobs:
-  tests:
-    name: Unit tests
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          ref: "${{ github.event.inputs.revision || github.ref }}"
-      - name: Run unit tests
-        run: make -C ats-mini test
 
   build:
     # needs: tests  # TEMP: skip failing tests job (force-push checkout issue)
@@ -93,7 +96,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          fetch-tags: true
+          fetch-tags: false
           ref: "${{ github.event.inputs.revision || github.ref }}"
 
       - name: Get version slug
