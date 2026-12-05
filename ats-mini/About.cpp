@@ -41,19 +41,19 @@ void drawAboutHelp(uint8_t arrow)
   esp_qrcode_config_t qrcode_config = ESP_QRCODE_CONFIG_DEFAULT();
   qrcode_config.display_func = displayQRCode;
   esp_qrcode_generate(&qrcode_config, MANUAL_URL);
-  spr.drawString("Scan the QR code to read", 130, 70 + 16 * -1, FONT_SMALL);
-  spr.drawString("the User Manual.", 130, 70 + 16 * 0, FONT_SMALL);
-  spr.drawString("Click the encoder button", 130, 70 + 16 * 1, FONT_SMALL);
-  spr.drawString("to continue.", 130, 70 + 16 * 2, FONT_SMALL);
+  spr.drawString("扫描二维码查看", 130, 70 + 16 * -1, FONT_SMALL);
+  spr.drawString("用户手册。", 130, 70 + 16 * 0, FONT_SMALL);
+  spr.drawString("按编码器按钮", 130, 70 + 16 * 1, FONT_SMALL);
+  spr.drawString("继续。", 130, 70 + 16 * 2, FONT_SMALL);
   if(arrow)
   {
-    spr.drawString("Rotate the encoder to see", 130, 70 + 16 * 3, FONT_SMALL);
-    spr.drawString("the next page.", 130, 70 + 16 * 4, FONT_SMALL);
+    spr.drawString("旋转编码器查看", 130, 70 + 16 * 3, FONT_SMALL);
+    spr.drawString("下一页。", 130, 70 + 16 * 4, FONT_SMALL);
   }
   else
   {
-    spr.drawString("To see this screen again,", 130, 70 + 16 * 4, FONT_SMALL);
-    spr.drawString("go to Menu->Settings->About.", 130, 70 + 16 * 5, FONT_SMALL);
+    spr.drawString("再次查看此页面，", 130, 70 + 16 * 4, FONT_SMALL);
+    spr.drawString("请进 菜单→设置→关于。", 130, 70 + 16 * 5, FONT_SMALL);
   }
   spr.pushSprite(0, 0);
 }

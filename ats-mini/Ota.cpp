@@ -176,23 +176,23 @@ OtaStatus otaStatus()
   OtaPhase phase = ota.phase.load();
   switch(phase)
   {
-    case OTA_CHECK_QUEUED: return {phase, "Checking for updates..."};
+    case OTA_CHECK_QUEUED: return {phase, "检查更新中..."};
     case OTA_AVAILABLE:
     {
       unsigned version = ota.latestVersion.load();
       char text[40];
-      snprintf(text, sizeof(text), "New release v%u.%02u available.", version / 100, version % 100);
+      snprintf(text, sizeof(text), "新版本 v%u.%02u 可用。", version / 100, version % 100);
       return {phase, text};
     }
-    case OTA_QUEUED:     return {phase, "Update requested..."};
-    case OTA_CONNECTING: return {phase, "Connecting to GitHub..."};
+    case OTA_QUEUED:     return {phase, "更新请求已发送..."};
+    case OTA_CONNECTING: return {phase, "正在连接 GitHub..."};
     case OTA_COMPLETE:
-    case OTA_REBOOT_PENDING: return {phase, "DONE! Rebooting..."};
-    case OTA_CURRENT:    return {phase, "Already up to date."};
+    case OTA_REBOOT_PENDING: return {phase, "完成！正在重启..."};
+    case OTA_CURRENT:    return {phase, "已是最新版本。"};
     case OTA_FAILED:
     {
       const char *error = ota.error.load();
-      return {phase, String("Failed: ") + (error? error : "Update failed.")};
+      return {phase, String("失败: ") + (error? error : "更新失败。")};
     }
     case OTA_WRITING:
     {
