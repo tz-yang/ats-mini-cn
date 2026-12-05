@@ -6,28 +6,13 @@
 #include "Display.h"
 #include <SI4735-fixed.h>
 
-// Chinese font support: use LovyanGFX efont CN if available
-#if __has_include("lgfx_efont_cn.h")
-  #include "lgfx_efont_cn.h"
-  #define HAS_CN_FONT 1
-#else
-  #define HAS_CN_FONT 0
-#endif
+// Chinese font support: include our minimal CJK bitmap font (111 glyphs)
+#include "cn_font.h"
 
-#if HAS_CN_FONT
-  // Wrap u8g2 font data in LovyanGFX U8g2Font adapter
-  static lgfx::U8g2Font FONT_CN_SMALL(lgfx_efont_cn_10);
-  static lgfx::U8g2Font FONT_CN_MEDIUM(lgfx_efont_cn_16);
-  static lgfx::U8g2Font FONT_CN_LARGE(lgfx_efont_cn_24);
-  static lgfx::IFont* FONT_DEFAULT = &FONT_CN_SMALL;   // 10px
-  static lgfx::IFont* FONT_SMALL   = &FONT_CN_MEDIUM;  // 16px
-  static lgfx::IFont* FONT_LARGE   = &FONT_CN_LARGE;   // 24px
-#else
-  // Fallback to built-in ASCII fonts
-  static constexpr const lgfx::IFont* FONT_DEFAULT = &lgfx::fonts::Font0;
-  static constexpr const lgfx::IFont* FONT_SMALL   = &lgfx::fonts::Font2;
-  static constexpr const lgfx::IFont* FONT_LARGE   = &lgfx::fonts::Font4;
-#endif
+// ASCII fallback fonts (CJK handled by cn_font_draw_string)
+static constexpr const lgfx::IFont* FONT_DEFAULT = &lgfx::fonts::Font0;
+static constexpr const lgfx::IFont* FONT_SMALL   = &lgfx::fonts::Font2;
+static constexpr const lgfx::IFont* FONT_LARGE   = &lgfx::fonts::Font4;
 static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;
 
 static constexpr uint16_t DISPLAY_WIDTH  = 320;

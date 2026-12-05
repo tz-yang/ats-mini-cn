@@ -1615,10 +1615,86 @@ static const char *menuText(const char *text, char (&buffer)[32])
   return buffer;
 }
 
+// Check if string contains any CJK character (codepoint 0x4E00-0x9FFF)
+static bool hasCJK(const char* s, size_t len) {
+    for (size_t i = 0; i < len; ) {
+        uint8_t b = (uint8_t)s[i];
+        uint32_t cp = b; int cb = 1;
+        if ((b & 0xE0) == 0xC0 && i+1 < len) { cp = ((b & 0x1F) << 6) | ((uint8_t)s[i+1] & 0x3F); cb = 2; }
+        else if ((b & 0xF0) == 0xE0 && i+2 < len) { cp = ((b & 0x0F) << 12) | (((uint8_t)s[i+1] & 0x3F) << 6) | ((uint8_t)s[i+2] & 0x3F); cb = 3; }
+        else if ((b & 0xF8) == 0xF0 && i+3 < len) { cp = ((b & 0x07) << 18) | (((uint8_t)s[i+1] & 0x3F) << 12) | (((uint8_t)s[i+2] & 0x3F) << 6) | ((uint8_t)s[i+3] & 0x3F); cb = 4; }
+        if (cp >= 0x4E00 && cp <= 0x9FFF) return true;
+        i += cb;
+    }
+    return false;
+}
+
+// Draw text with automatic CJK detection and mixed rendering.
+// Honors spr's current text color and text datum (caller sets them).
+static void drawTextMixed(const char* text, int x, int y, const lgfx::IFont* ascii_font = nullptr) {
+    size_t len = strlen(text);
+    if (!hasCJK(text, len)) {
+        // Pure ASCII: use standard drawString
+        spr.drawString(text, x, y, ascii_font);
+        return;
+    }
+    // CJK mixed: draw each char manually, honoring spr's current text settings
+    uint8_t old_datum = spr.getTextDatum();
+    spr.setTextDatum(TL_DATUM);
+    if (ascii_font) spr.setFont(ascii_font);
+    
+    // Compute text width for center/right alignment
+    uint32_t total_w = 0;
+    size_t pos = 0;
+    while (pos < len) {
+        uint8_t b = (uint8_t)text[pos];
+        uint32_t cp = b; int cb = 1;
+        if ((b & 0xE0) == 0xC0 && pos+1 < len) { cp = ((b & 0x1F) << 6) | ((uint8_t)text[pos+1] & 0x3F); cb = 2; }
+        else if ((b & 0xF0) == 0xE0 && pos+2 < len) { cp = ((b & 0x0F) << 12) | (((uint8_t)text[pos+1] & 0x3F) << 6) | ((uint8_t)text[pos+2] & 0x3F); cb = 3; }
+        else if ((b & 0xF8) == 0xF0 && pos+3 < len) { cp = ((b & 0x07) << 18) | (((uint8_t)text[pos+1] & 0x3F) << 12) | (((uint8_t)text[pos+2] & 0x3F) << 6) | ((uint8_t)text[pos+3] & 0x3F); cb = 4; }
+        total_w += cn_font_get(cp) ? 14 : spr.textWidth(text + pos, cb);
+        pos += cb;
+    }
+    
+    // Adjust x based on horizontal datum (bits 0-2)
+    int draw_x = x;
+    switch (old_datum & 0x07) {
+        case 1: // TC_DATUM = 1 = center
+        case 5: // MC_DATUM = 5
+            draw_x -= (int)total_w / 2; break;
+        case 2: case 4: case 6:  // right-aligned variants
+            draw_x -= (int)total_w; break;
+    }
+    
+    // Now draw char by char
+    pos = 0;
+    while (pos < len) {
+        uint8_t b = (uint8_t)text[pos];
+        uint32_t cp = b; int cb = 1;
+        if ((b & 0xE0) == 0xC0 && pos+1 < len) { cp = ((b & 0x1F) << 6) | ((uint8_t)text[pos+1] & 0x3F); cb = 2; }
+        else if ((b & 0xF0) == 0xE0 && pos+2 < len) { cp = ((b & 0x0F) << 12) | (((uint8_t)text[pos+1] & 0x3F) << 6) | ((uint8_t)text[pos+2] & 0x3F); cb = 3; }
+        else if ((b & 0xF8) == 0xF0 && pos+3 < len) { cp = ((b & 0x07) << 18) | (((uint8_t)text[pos+1] & 0x3F) << 12) | (((uint8_t)text[pos+2] & 0x3F) << 6) | ((uint8_t)text[pos+3] & 0x3F); cb = 4; }
+        
+        const uint8_t* bmp = cn_font_get(cp);
+        if (bmp) {
+            spr.drawBitmap(draw_x, y, bmp, 14, 14);
+            draw_x += 14;
+        } else {
+            char buf[5] = {0};
+            memcpy(buf, text + pos, cb);
+            int adv = spr.drawString(buf, draw_x, y);
+            draw_x += (adv > 0 ? adv : spr.textWidth(buf));
+        }
+        pos += cb;
+    }
+    
+    spr.setTextDatum(old_datum);
+}
+
 static void drawMenuText(const char *text, int x, int y, const lgfx::IFont *font = nullptr)
 {
   char buffer[32];
-  spr.drawString(menuText(text, buffer), x, y, font);
+  drawTextMixed(menuText(text, buffer), x, y, font);
 }
 
 static void drawZoomedOption(const char *text)
@@ -1656,7 +1732,7 @@ static void drawMenuRow(const char *text, int x, int y, int row, const lgfx::IFo
   else spr.setTextColor(TH.menu_item);
 
   spr.setTextDatum(MC_DATUM);
-  spr.drawString(text, x + MENU_WIDTH / 2, y + 64 + row * 16, font);
+  drawTextMixed(text, x + MENU_WIDTH / 2, y + 64 + row * 16, font);
 }
 
 static void drawOptionRow(const char *option, int x, int y, int row)
