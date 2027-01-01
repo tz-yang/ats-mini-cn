@@ -372,7 +372,7 @@ uint32_t cn_font_draw_string(LGFX_Sprite& spr, const char* str, size_t len,
         uint32_t cp;
         int cb = utf8_decode(str, len, pos, cp);
         if (!cb) break;
-        
+
         const uint8_t* bmp = cn_font_get(cp);
         if (bmp) {
             draw_cjk_glyph(spr, cx, y, bmp, color);
