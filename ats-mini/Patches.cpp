@@ -11,7 +11,7 @@
 #include <freertos/semphr.h>
 
 const char *const patchModeNames[PATCH_MODE_COUNT] = {"AM", "SSB"};
-const char *const patchSetNames[PATCH_SET_COUNT + 1] = {"Default", "Custom 1", "Custom 2", "Custom 3"};
+const char *const patchSetNames[PATCH_SET_COUNT + 1] = {"Default", "Custom1", "Custom2", "Custom3"};
 
 static SemaphoreHandle_t patchMutex;
 // Protected by patchMutex; file operations and radio application run outside it.
@@ -264,18 +264,18 @@ void loadDSPPatch(uint8_t bandwidth, bool draw)
       free(content);
       content = nullptr;
       slot = 0;
-      statusShow("Patch unavailable", "Using Default");
+      statusShow("No patch", "Use Default");
     }
   }
 
   if(mode == PATCH_SSB)
   {
-    if(draw) drawMessage("Loading SSB");
+    if(draw) drawMessage("加载SSB补丁");
     rx.loadPatch(content? content : ssb_patch_content, content? size : sizeof(ssb_patch_content), bandwidth);
   }
   else if(content)
   {
-    if(draw) drawMessage("Loading AM");
+    if(draw) drawMessage("加载AM补丁");
     rx.loadAMPatch(content, size);
   }
   else if(mode == PATCH_AM && loadedMode == PATCH_AM && loadedSlot != 0 && loadedSlot != 255)

@@ -1,8 +1,11 @@
 #include "Common.h"
 #include "Utils.h"
 #include "Menu.h"
+#include "Memories.h"
+#include "Themes.h"
 
 #define SCAN_POINTS      200 // Number of frequencies to scan
+#define AUTOSTORE_MESSAGE_MS 5000 // How long an autostore status box stays on screen
 
 struct ScanPoint
 {
@@ -137,4 +140,222 @@ void scanRun(uint32_t centerFreq, uint32_t step)
   updateFrequency(savedFrequency, false);
   muteOn(MUTE_TEMP, false);
   scanDataReady = scanCount != 0;
+}
+
+// Show a two-line status box over the screen and wait for a key press or a timeout.
+static void autostoreMessage(const char* title, const char* detail, uint16_t color, uint32_t timeoutMs)
+{
+  spr.fillRoundRect(0, 30, 240, 100, 4, TH.menu_bg);
+  spr.drawRoundRect(0, 30, 240, 100, 4, TH.menu_border);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_hdr);
+  spr.setColor(TH.menu_hdr);
+  spr.setFont(FONT_SMALL);
+  drawTextMixed(title, 120, 50, FONT_SMALL);
+  spr.setTextColor(color);
+  spr.setColor(color);
+  spr.setFont(FONT_DEFAULT);
+  drawTextMixed(detail, 120, 75, FONT_DEFAULT);
+  spr.setTextColor(TH.menu_item);
+  spr.setColor(TH.menu_item);
+  spr.setFont(FONT_SMALL);
+  drawTextMixed("请按按钮继续", 120, 95, FONT_SMALL);
+  spr.setTextDatum(TL_DATUM);
+  spr.pushSprite(0, 0);
+
+  const uint32_t started = millis();
+  while(millis() - started < timeoutMs)
+  {
+    if(consumeAbortPending()) break;
+    delay(20);
+  }
+}
+
+//
+// Autostore: scan a band, find peaks, save to memory slots.
+// Returns number of stations stored, or -1 on abort.
+//
+int autostoreBand(int bandIdx)
+{
+  if(bandIdx < 0 || bandIdx >= getTotalBands()) return 0;
+  const Band *band = &bands[bandIdx];
+
+  // Choose scan step based on band type
+  uint32_t step;
+  uint8_t minPeakDist;  // in number of scan points
+  uint8_t rssiThreshold;
+  if(band->bandType == FM_BAND_TYPE)
+  {
+    step = 100000;        // 100 kHz
+    minPeakDist = 3;      // 300 kHz minimum between peaks
+    rssiThreshold = 35;
+  }
+  else if(band->bandType == MW_BAND_TYPE)
+  {
+    step = 9000;          // 9 kHz
+    minPeakDist = 4;      // 36 kHz minimum
+    rssiThreshold = 40;
+  }
+  else
+  {
+    step = 5000;          // 5 kHz for SW
+    minPeakDist = 4;      // 20 kHz minimum
+    rssiThreshold = 40;
+  }
+
+  uint32_t from = band->minimumFreq;
+  uint32_t to = band->maximumFreq;
+  int64_t totalPoints = (to - from) / step + 1;
+  if(totalPoints > 4000) totalPoints = 4000;  // safety cap
+  if(totalPoints < 10) return 0;
+
+  // Allocate result array
+  struct StorePoint { uint32_t freq; uint8_t rssi; uint8_t snr; };
+  StorePoint *results = static_cast<StorePoint *>(ps_malloc(totalPoints * sizeof(StorePoint)));
+  if(!results) return -1;
+
+  // Scan
+  uint32_t savedFreq = currentFrequency;
+  muteOn(MUTE_MAIN, true);
+  seekStop = false;
+
+  // Show progress
+  spr.fillRoundRect(0, 30, 240, 100, 4, TH.menu_bg);
+  spr.drawRoundRect(0, 30, 240, 100, 4, TH.menu_border);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_hdr);
+  spr.setColor(TH.menu_hdr);
+  spr.setFont(FONT_SMALL);
+  drawTextMixed("自动搜台", 120, 42, FONT_SMALL);
+  spr.drawString(band->bandName, 120, 56);
+  spr.setFont(FONT_DEFAULT);
+  spr.setTextColor(TH.menu_item);
+
+  const uint8_t mode = band->defaultMode;
+  bands[bandIdx].bandMode = mode;
+  bands[bandIdx].currentFreq = from;
+  bands[bandIdx].currentStepIdx = defaultStepIdx[mode];
+  selectBand(bandIdx, false);
+
+  int count = 0;
+  uint32_t scanned = 0;
+  // Progress follows the scan position, not the number of successful samples.
+  const uint32_t scanPoints = (to - from) / step + 1;
+  const uint32_t progressDivisor = (scanPoints > 50) ? (scanPoints / 50) : 1;
+  for(uint32_t freq = from; freq <= to; freq += step)
+  {
+    if(consumeAbortPending())
+    {
+      free(results);
+      updateFrequency(savedFreq, false);
+      muteOn(MUTE_MAIN, false);
+      return -1;
+    }
+
+    // Never write past the allocated result array
+    if(count >= (int)totalPoints) break;
+
+    uint8_t rssi, snr;
+    if(scanMeasure(freq, rssi, snr))
+    {
+      results[count].freq = freq;
+      results[count].rssi = rssi;
+      results[count].snr = snr;
+      count++;
+    }
+
+    // Progress bar update
+    scanned++;
+    if(scanned % progressDivisor == 0)
+    {
+      int pct = (int)((uint64_t)scanned * 100 / scanPoints);
+      spr.fillRoundRect(20, 75, 200, 12, 2, 0x0000);
+      spr.fillRoundRect(20, 75, pct * 2, 12, 2, TH.menu_hl_bg);
+      spr.drawRoundRect(20, 75, 200, 12, 2, TH.menu_border);
+      char buf[16];
+      snprintf(buf, sizeof(buf), "%d%%", pct);
+      spr.setTextDatum(MC_DATUM);
+      spr.drawString(buf, 120, 92);
+      spr.setTextDatum(TL_DATUM);
+      spr.pushSprite(0, 0);
+    }
+  }
+
+  // Restore band
+  selectBand(bandIdx, false);
+  updateFrequency(savedFreq, false);
+  muteOn(MUTE_MAIN, false);
+
+  if(count < minPeakDist * 2)
+  {
+    free(results);
+    autostoreMessage("自动搜台", "无电台可存", TH.menu_hl_text, AUTOSTORE_MESSAGE_MS);
+    return 0;
+  }
+
+  // Find peaks (local maxima above threshold)
+  // A peak is a point where rssi >= rssiThreshold AND rssi is max in window
+  int stored = 0;
+  bool memoryFull = false;
+  int lastPeakIdx = -minPeakDist - 1;
+  uint8_t globalMax = 0;
+  for(int i = 0; i < count; i++)
+    if(results[i].rssi > globalMax) globalMax = results[i].rssi;
+
+  // Adaptive threshold: use 60% of max RSSI if it's above base threshold
+  uint8_t adaptiveThreshold = (globalMax > rssiThreshold + 20) ? rssiThreshold : globalMax * 60 / 100;
+  if(adaptiveThreshold < 25) adaptiveThreshold = 25;
+
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_hdr);
+  spr.setColor(TH.menu_hdr);
+  spr.setFont(FONT_SMALL);
+  drawTextMixed("存储中", 120, 105, FONT_SMALL);
+  spr.pushSprite(0, 0);
+
+  for(int i = minPeakDist; i < count - minPeakDist; i++)
+  {
+    if(results[i].rssi < adaptiveThreshold) continue;
+
+    // Check if this is local max in window [i-minPeakDist, i+minPeakDist]
+    bool isMax = true;
+    for(int j = i - minPeakDist; j <= i + minPeakDist && isMax; j++)
+    {
+      if(j != i && results[j].rssi > results[i].rssi) isMax = false;
+    }
+
+    if(isMax && (i - lastPeakIdx) >= minPeakDist)
+    {
+      // Save to the first empty memory slot
+      int slot = -1;
+      for(int s = 0; s < MEMORY_COUNT; s++)
+      {
+        if(getMemory(s).freq == 0) { slot = s; break; }
+      }
+      if(slot < 0)
+      {
+        memoryFull = true;
+        break;
+      }
+
+      Memory mem = {};
+      mem.freq = results[i].freq;
+      mem.band = bandIdx;
+      mem.mode = mode;
+      // Name with band label and frequency
+      snprintf(mem.name, sizeof(mem.name), "%s", band->bandName);
+
+      setMemory(slot, mem);
+      lastPeakIdx = i;
+      stored++;
+    }
+  }
+
+  free(results);
+
+  char msg[32];
+  snprintf(msg, sizeof(msg), "已存 %d 台", stored);
+  autostoreMessage(memoryFull ? "记忆已用完" : "自动搜台完成", msg, TH.menu_hl_text, AUTOSTORE_MESSAGE_MS);
+
+  return stored;
 }

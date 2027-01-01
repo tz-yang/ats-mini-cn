@@ -388,7 +388,7 @@ static bool eibiParseLine(const char *line, StationSchedule &entry)
 
 bool eibiLoadSchedule()
 {
-  static const char *eibiMessage = "Loading EiBi Schedule";
+  static const char *eibiMessage = "加载EiBi时间表";
   HTTPClient http;
 
   // Need to be connected to the network
@@ -396,7 +396,7 @@ bool eibiLoadSchedule()
   if(getWiFiStatus() < 2)
     return(false);
 
-  statusShow(eibiMessage, "Connecting...", 0);
+  statusShow(eibiMessage, "正在连接...", 0);
   drawScreen();
 
   // Open HTTP connection to EiBi site
@@ -404,7 +404,7 @@ bool eibiLoadSchedule()
   http.begin(EIBI_URL);
   if(http.GET() != HTTP_CODE_OK)
   {
-    statusShow(eibiMessage, "Failed connecting to EiBi!");
+    statusShow(eibiMessage, "连接EiBi失败！");
     http.end();
     return(false);
   }
@@ -413,7 +413,7 @@ bool eibiLoadSchedule()
   fs::File file = LittleFS.open(TEMP_PATH, "wb");
   if(!file)
   {
-    statusShow(eibiMessage, "Failed opening local storage!");
+    statusShow(eibiMessage, "File open fail!");
     http.end();
     return(false);
   }
@@ -431,7 +431,7 @@ bool eibiLoadSchedule()
       file.close();
       http.end();
       LittleFS.remove(TEMP_PATH);
-      statusShow(eibiMessage, "CANCELED!");
+      statusShow(eibiMessage, "已取消！");
       return(false);
     }
 
@@ -469,7 +469,7 @@ bool eibiLoadSchedule()
             if(!(lineCnt & 31))
             {
               char statusMessage[64];
-              sprintf(statusMessage, "... %d bytes, %d entries ...", byteCnt, lineCnt);
+              sprintf(statusMessage, "... %d bytes, %d lines ...", byteCnt, lineCnt);
               statusShow(eibiMessage, statusMessage, 0);
               drawScreen();
             }
@@ -493,6 +493,6 @@ bool eibiLoadSchedule()
 
   // Success
   identifyFrequency(currentFrequency);
-  statusShow(eibiMessage, "DONE!");
+  statusShow(eibiMessage, "完成！");
   return(true);
 }

@@ -27,8 +27,8 @@ static const char pageStart[] PROGMEM = R"HTML(<!DOCTYPE HTML>
 
 static const char pageEnd[] PROGMEM = R"HTML(
 <FOOTER CLASS="HEAP">
-  Internal heap: {{heap_used}} KiB used / {{heap_free}} KiB free &middot;
-  PSRAM: {{psram_used}} KiB used / {{psram_free}} KiB free (at page render)
+  内部堆: {{heap_used}} KiB 已用 / {{heap_free}} KiB 可用 &middot;
+  PSRAM: {{psram_used}} KiB 已用 / {{psram_free}} KiB 可用 (页面渲染时)
 </FOOTER>
 </BODY>
 </HTML>
@@ -38,12 +38,12 @@ static void webNavigation(String &out, const char *activePage)
 {
   static const struct { const char *name; const char *path; } pages[] =
   {
-    {"Status", "/"},
-    {"Memory", "/memory"},
-    {"Config", "/config"},
+    {"状态", "/"},
+    {"记忆", "/memory"},
+    {"配置", "/config"},
     {"Wi-Fi", "/wifi"},
-    {"Update", "/update"},
-    {"Patches", "/patches"},
+    {"更新", "/update"},
+    {"补丁", "/patches"},
   };
   out += R"HTML(<P ALIGN="CENTER">)HTML";
   for(size_t i = 0; i < sizeof(pages) / sizeof(pages[0]); i++)

@@ -27,8 +27,10 @@ static void drawAboutCommon(uint8_t arrow)
 
   spr.setTextDatum(TL_DATUM);
   spr.setTextColor(TH.text_muted);
+  spr.setColor(TH.text_muted);
   spr.drawString(RECEIVER_DESC, 0, 0, FONT_LARGE);
   spr.setTextColor(TH.text);
+  spr.setColor(TH.text);
   spr.drawString(getVersion(), 2, 25, FONT_SMALL);
 }
 
@@ -41,19 +43,19 @@ void drawAboutHelp(uint8_t arrow)
   esp_qrcode_config_t qrcode_config = ESP_QRCODE_CONFIG_DEFAULT();
   qrcode_config.display_func = displayQRCode;
   esp_qrcode_generate(&qrcode_config, MANUAL_URL);
-  spr.drawString("扫描二维码查看", 130, 70 + 16 * -1, FONT_SMALL);
-  spr.drawString("用户手册。", 130, 70 + 16 * 0, FONT_SMALL);
-  spr.drawString("按编码器按钮", 130, 70 + 16 * 1, FONT_SMALL);
-  spr.drawString("继续。", 130, 70 + 16 * 2, FONT_SMALL);
+  drawTextMixed("扫描二维码查看", 130, 70 + 16 * -1, FONT_SMALL);
+  drawTextMixed("用户手册。", 130, 70 + 16 * 0, FONT_SMALL);
+  drawTextMixed("按编码器按钮", 130, 70 + 16 * 1, FONT_SMALL);
+  drawTextMixed("继续。", 130, 70 + 16 * 2, FONT_SMALL);
   if(arrow)
   {
-    spr.drawString("旋转编码器查看", 130, 70 + 16 * 3, FONT_SMALL);
-    spr.drawString("下一页。", 130, 70 + 16 * 4, FONT_SMALL);
+    drawTextMixed("旋转编码器查看", 130, 70 + 16 * 3, FONT_SMALL);
+    drawTextMixed("下一页。", 130, 70 + 16 * 4, FONT_SMALL);
   }
   else
   {
-    spr.drawString("再次查看此页面，", 130, 70 + 16 * 4, FONT_SMALL);
-    spr.drawString("请进 菜单→设置→关于。", 130, 70 + 16 * 5, FONT_SMALL);
+    drawTextMixed("再次查看此页面，", 130, 70 + 16 * 4, FONT_SMALL);
+    drawTextMixed("请进 菜单→设置→关于。", 130, 70 + 16 * 5, FONT_SMALL);
   }
   spr.pushSprite(0, 0);
 }

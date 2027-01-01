@@ -196,7 +196,7 @@ bool webTick()
       {
         wifiPowerDbm = previousPowerDbm;
         wifiApplyPower();
-        statusShow("Wi-Fi power failed", "Previous setting kept");
+        statusShow("Wi-Fi power fail", "Prev setting kept");
       }
     }
     if(blePowerDbm != configSettings.blePowerDbm)

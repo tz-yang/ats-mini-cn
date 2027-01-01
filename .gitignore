@@ -16,3 +16,10 @@ __pycache__/
 
 # Project
 build/
+
+# Local build tooling and artifacts
+.cache/
+build-output/
+firmware-output/
+.pio/
+tools/

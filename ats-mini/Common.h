@@ -30,7 +30,7 @@ static constexpr uint32_t BMP_FILE_SIZE = 66 + (uint32_t)DISPLAY_WIDTH * DISPLAY
 #define AUTHORS_LINE4  "Marat Fayzullin"
 
 #define VER_APP        248  // Firmware version
-#define VER_OTA          1  // OTA compatibility; bump when a full USB flash is required
+#define VER_OTA          2  // OTA compatibility; bump when a full USB flash is required
 #define VER_SETTINGS    71  // Settings version
 #define VER_MEMORIES    71  // Memories version
 #define VER_BANDS       73  // Bands and VFO slots version
@@ -195,6 +195,75 @@ extern SI4735_fixed rx;
 extern LGFX_Sprite spr;
 extern LGFX tft;
 
+// ===== CJK-aware text drawing (uses cn_font for Chinese, LovyanGFX for ASCII) =====
+// Check if UTF-8 string contains any CJK ideograph (U+4E00..U+9FFF)
+static inline bool hasCJK(const char* s, size_t len) {
+    for (size_t i = 0; i < len; ) {
+        uint8_t b = (uint8_t)s[i];
+        uint32_t cp = b; int cb = 1;
+        if ((b & 0xE0) == 0xC0 && i+1 < len) { cp = ((b & 0x1F) << 6) | ((uint8_t)s[i+1] & 0x3F); cb = 2; }
+        else if ((b & 0xF0) == 0xE0 && i+2 < len) { cp = ((b & 0x0F) << 12) | (((uint8_t)s[i+1] & 0x3F) << 6) | ((uint8_t)s[i+2] & 0x3F); cb = 3; }
+        else if ((b & 0xF8) == 0xF0 && i+3 < len) { cp = ((b & 0x07) << 18) | (((uint8_t)s[i+1] & 0x3F) << 12) | (((uint8_t)s[i+2] & 0x3F) << 6) | ((uint8_t)s[i+3] & 0x3F); cb = 4; }
+        if (cp >= 0x4E00 && cp <= 0x9FFF) return true;
+        i += cb;
+    }
+    return false;
+}
+
+// Draw text with automatic CJK detection. CJK glyphs rendered via cn_font_draw_string,
+// ASCII chars via spr.drawString.
+// IMPORTANT: callers must call BOTH spr.setTextColor() AND spr.setColor() before this,
+// because CJK path reads spr.getRawColor() while ASCII path uses spr._text_style.fore_rgb888.
+// Helper: estimate advance width of mixed CJK/ASCII string
+static inline uint32_t mixedTextWidth(const char* text, size_t len) {
+    uint32_t w = 0;
+    size_t pos = 0;
+    while (pos < len) {
+        uint8_t b = (uint8_t)text[pos];
+        if (b < 0x80) { w += 6; pos += 1; continue; }
+        uint32_t cp = 0; int cb = 0;
+        if ((b & 0xE0) == 0xC0) { cp = ((b & 0x1F) << 6) | ((uint8_t)text[pos+1] & 0x3F); cb = 2; }
+        else if ((b & 0xF0) == 0xE0) { cp = ((b & 0x0F) << 12) | (((uint8_t)text[pos+1] & 0x3F) << 6) | ((uint8_t)text[pos+2] & 0x3F); cb = 3; }
+        else if ((b & 0xF8) == 0xF0) { cb = 4; }
+        if (cb == 3) { w += 14; } else if (cb == 2 || cb == 4) { w += 14; } else { w += 6; cb = 1; }
+        pos += cb;
+        (void)cp;
+    }
+    return w;
+}
+
+// Draw text with automatic CJK detection. CJK glyphs rendered via cn_font_draw_string,
+// ASCII chars via spr.drawString.
+// IMPORTANT: callers must call BOTH spr.setTextColor() AND spr.setColor() before this,
+// because CJK path reads spr.getRawColor() while ASCII path uses spr._text_style.fore_rgb888.
+static inline void drawTextMixed(const char* text, int x, int y, const lgfx::IFont* ascii_font = nullptr) {
+    size_t len = strlen(text);
+    if (!hasCJK(text, len)) {
+        spr.drawString(text, x, y, ascii_font);
+        return;
+    }
+    // Adjust x/y based on original datum, then render with TL_DATUM
+    textdatum_t saved_datum = spr.getTextDatum();
+    int draw_x = x, draw_y = y;
+    uint32_t tw = mixedTextWidth(text, len);
+    int th = 14;  // CJK height
+    switch (saved_datum) {
+        case TL_DATUM: break;
+        case TR_DATUM: draw_x -= tw; break;
+        case TC_DATUM: draw_x -= tw / 2; break;
+        case ML_DATUM: draw_y -= th / 2; break;
+        case MC_DATUM: draw_x -= tw / 2; draw_y -= th / 2; break;
+        case MR_DATUM: draw_x -= tw; draw_y -= th / 2; break;
+        case BL_DATUM: draw_y -= th; break;
+        case BC_DATUM: draw_x -= tw / 2; draw_y -= th; break;
+        case BR_DATUM: draw_x -= tw; draw_y -= th; break;
+    }
+    spr.setTextDatum(TL_DATUM);
+    uint16_t rgb565 = (uint16_t)spr.getRawColor();
+    cn_font_draw_string(spr, text, len, draw_x, draw_y, rgb565, ascii_font);
+    spr.setTextDatum(saved_datum);
+}
+
 extern bool pushAndRotate;
 extern volatile bool seekStop;
 extern uint8_t rssi;
@@ -274,6 +343,7 @@ bool scanSweep(uint32_t from, uint32_t to, uint32_t step, ScanSample sample, voi
 void scanRun(uint32_t centerFreq, uint32_t step);
 float scanGetRSSI(uint32_t freq);
 float scanGetSNR(uint32_t freq);
+int autostoreBand(int bandIdx);
 
 // Station.c
 const char *getStationName();

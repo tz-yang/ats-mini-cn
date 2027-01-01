@@ -1,0 +1,1 @@
+The firmware now requires 16MB of flash and uses a larger update slot and storage area. Updating from an older version needs a one-time USB flash, because Wi-Fi updates from older firmware are refused.

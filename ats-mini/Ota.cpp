@@ -210,7 +210,7 @@ OtaStatus otaStatus()
 static void otaDrawProgress()
 {
   OtaStatus status = otaStatus();
-  statusShow("Updating Firmware", status.message.c_str(), 0);
+  statusShow("正在更新固件", status.message.c_str(), 0);
   drawScreen();
 }
 
@@ -229,9 +229,9 @@ static bool otaDownloadLatest(bool install)
   ota.phase = OTA_CONNECTING;
   otaDrawProgress();
   if(WiFi.status() != WL_CONNECTED)
-    return otaFail("Connect Wi-Fi first.");
+    return otaFail("请连接Wi-Fi。");
   if(!clockGetDate(nullptr, nullptr, nullptr, nullptr))
-    return otaFail("Set the clock before updating.");
+    return otaFail("Clock required.");
 
   NetworkClientSecure client;
   client.setCACertBundle(caBundleStart, caBundleEnd - caBundleStart);
@@ -377,6 +377,6 @@ void otaTick()
   {
     currentCmd = CMD_NONE;
     OtaStatus status = otaStatus();
-    statusShow("Updating Firmware", status.message.c_str());
+    statusShow("正在更新固件", status.message.c_str());
   }
 }

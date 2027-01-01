@@ -164,7 +164,7 @@ bool bleLoop(uint8_t bleMode)
   // the whole connection attempt
   if (BLEHid.isConnectPending() && BLEHid.peerName())
   {
-    statusShow("Connecting BLE HID", BLEHid.peerName(), 0);
+    statusShow("正在连接蓝牙HID", BLEHid.peerName(), 0);
     drawScreen();
     BLEHid.loop();
     statusShow(nullptr);

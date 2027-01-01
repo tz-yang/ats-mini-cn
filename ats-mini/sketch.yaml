@@ -1,7 +1,8 @@
 profiles:
   esp32s3-ospi:
+    # ATS Mini V4: ESP32-S3 QFN56 + 16MB Flash + 8MB OSPI PSRAM
     # If you change this line, change it in build.yml as well
-    fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,PSRAM=opi,CPUFreq=80,USBMode=hwcdc,FlashMode=qio,PartitionScheme=custom,DebugLevel=none
+    fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,CPUFreq=80,USBMode=hwcdc,FlashMode=qio,PartitionScheme=custom,DebugLevel=none
     platforms:
       - platform: esp32:esp32 (3.3.13)
         platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
@@ -12,8 +13,9 @@ profiles:
       - ESP Async WebServer (3.12.1)
 
   esp32s3-qspi:
+    # ATS Mini: ESP32-S3 + 16MB Flash + 8MB QSPI PSRAM
     # If you change this line, change it in build.yml as well
-    fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,PSRAM=enabled,CPUFreq=80,USBMode=hwcdc,FlashMode=qio,PartitionScheme=custom,DebugLevel=none
+    fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=enabled,CPUFreq=80,USBMode=hwcdc,FlashMode=qio,PartitionScheme=custom,DebugLevel=none
     platforms:
       - platform: esp32:esp32 (3.3.13)
         platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json

@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageMemoryTitle[] PROGMEM = "ATS-Mini Memory";
+static const char pageMemoryTitle[] PROGMEM = "ATS-Mini 记忆频道";
 
 static const char pageMemory[] PROGMEM = R"HTML(<STYLE>
   TABLE.MEMORY { border-collapse: collapse; margin-bottom: 1em; }
@@ -26,16 +26,16 @@ static const char pageMemory[] PROGMEM = R"HTML(<STYLE>
 </STYLE>
 <H1>{{title}}</H1>
 {{{navigation}}}
-<P CLASS="MEMORY-HELP">Edit frequencies in Hz (0 clears a slot). Names: up to 9 printable ASCII characters.
-Use the up/down buttons to reorder slots. Press Save to apply changes.</P>
+<P CLASS="MEMORY-HELP">频率单位为 Hz（0 表示清空槽位）。名称最多 9 个可打印 ASCII 字符。
+使用上/下按钮调整槽位顺序。点击保存应用更改。</P>
 <FORM ID="memories" METHOD="post" ACTION="/memory" AUTOCOMPLETE="on" ONINPUT="changed()">
   {{{toolbar}}}
   <P ID="memory-status" ROLE="status"></P>
   <INPUT TYPE="file" ID="memory-file" ACCEPT=".json,application/json" HIDDEN>
   <TABLE CLASS="MEMORY">
     <THEAD><TR>
-      <TH SCOPE="col" ARIA-LABEL="Slot">#</TH><TH SCOPE="col">Name</TH><TH SCOPE="col">Band</TH>
-      <TH SCOPE="col">Frequency (Hz)</TH><TH SCOPE="col">Mode</TH><TH SCOPE="col">Move</TH>
+      <TH SCOPE="col" ARIA-LABEL="槽位">#</TH><TH SCOPE="col">名称</TH><TH SCOPE="col">频段</TH>
+      <TH SCOPE="col">频率 (Hz)</TH><TH SCOPE="col">模式</TH><TH SCOPE="col">移动</TH>
     </TR></THEAD>
     <TBODY>{{{rows}}}</TBODY>
   </TABLE>
@@ -55,20 +55,20 @@ const read = () => rows.map(row => Object.fromEntries(fields.map(field =>
   [field, field === 'freq' ? Number(cell(row, field).value) : cell(row, field).value])));
 
 function changed() {
-  form.querySelectorAll('.MEMORY-STATE').forEach(label => label.textContent = 'Unsaved changes');
+  form.querySelectorAll('.MEMORY-STATE').forEach(label => label.textContent = '未保存的更改');
   status.textContent = '';
 }
 
 function validateImport(data) {
   if(!Array.isArray(data) || data.length !== rows.length)
-    throw Error('The file must contain exactly ' + rows.length + ' memory slots.');
+    throw Error('文件必须包含恰好 ' + rows.length + ' 个记忆槽位。');
   return data.map((m, i) => {
     const name = m?.name === undefined ? '' : m.name;
     if(!m || !bandNames.includes(m.band) ||
        !modeNames.includes(m.mode) ||
        typeof name !== 'string' || !/^[\x20-\x7e]{0,9}$/.test(name) ||
        !Number.isInteger(m.freq) || m.freq < 0 || m.freq > 4294967295)
-      throw Error('Slot ' + (i + 1) + ': invalid memory.');
+      throw Error('槽位 ' + (i + 1) + ': 无效记忆。');
     return {band: m.band, freq: m.freq, mode: m.mode, name};
   });
 }
@@ -91,11 +91,11 @@ function exportMemories() {
 file.addEventListener('change', async () => {
   if(!file.files.length) return;
   try {
-    if(file.files[0].size > 65536) throw Error('The memory file is too large.');
+    if(file.files[0].size > 65536) throw Error('记忆文件太大。');
     const data = validateImport(JSON.parse(await file.files[0].text()));
     rows.forEach((row, i) => fields.forEach(field => cell(row, field).value = data[i][field]));
     changed();
-  } catch(error) { status.textContent = 'Import failed: ' + error.message; }
+  } catch(error) { status.textContent = '导入失败: ' + error.message; }
   file.value = '';
 });
 
@@ -116,20 +116,20 @@ function moveRow(button, direction) {
 )HTML";
 
 static const char pageMemoryToolbar[] PROGMEM = R"HTML(<DIV CLASS="MEMORY-NAV">
-    <A HREF="#" ONCLICK="exportMemories(); return false;">Export</A>
-    <A HREF="#memory-file" ONCLICK="file.click(); return false;">Import</A>
-    <BUTTON TYPE="submit">Save</BUTTON><SPAN CLASS="MEMORY-STATE" ROLE="status"></SPAN>
+    <A HREF="#" ONCLICK="exportMemories(); return false;">导出</A>
+    <A HREF="#memory-file" ONCLICK="file.click(); return false;">导入</A>
+    <BUTTON TYPE="submit">保存</BUTTON><SPAN CLASS="MEMORY-STATE" ROLE="status"></SPAN>
   </DIV>)HTML";
 
 static const char pageMemoryRow[] PROGMEM = R"HTML(<TR>
   <TH SCOPE="row">{{slot}}</TH>
-  <TD><INPUT DATA-FIELD="name" NAME="name{{index}}" VALUE="{{name}}" ARIA-LABEL="Name" SIZE="9" MAXLENGTH="9" PATTERN="[ -~]{0,9}"></TD>
-  <TD><SELECT DATA-FIELD="band" NAME="band{{index}}" ARIA-LABEL="Band"><OPTION VALUE=""></OPTION>{{{bands}}}</SELECT></TD>
-  <TD><INPUT DATA-FIELD="freq" NAME="freq{{index}}" VALUE="{{frequency}}" ARIA-LABEL="Frequency in Hz" TYPE="number" MIN="0" MAX="4294967295" REQUIRED></TD>
-  <TD><SELECT DATA-FIELD="mode" NAME="mode{{index}}" ARIA-LABEL="Mode"><OPTION VALUE=""></OPTION>{{{modes}}}</SELECT></TD>
+  <TD><INPUT DATA-FIELD="name" NAME="name{{index}}" VALUE="{{name}}" ARIA-LABEL="名称" SIZE="9" MAXLENGTH="9" PATTERN="[ -~]{0,9}"></TD>
+  <TD><SELECT DATA-FIELD="band" NAME="band{{index}}" ARIA-LABEL="频段"><OPTION VALUE=""></OPTION>{{{bands}}}</SELECT></TD>
+  <TD><INPUT DATA-FIELD="freq" NAME="freq{{index}}" VALUE="{{frequency}}" ARIA-LABEL="频率 (Hz)" TYPE="number" MIN="0" MAX="4294967295" REQUIRED></TD>
+  <TD><SELECT DATA-FIELD="mode" NAME="mode{{index}}" ARIA-LABEL="模式"><OPTION VALUE=""></OPTION>{{{modes}}}</SELECT></TD>
   <TD CLASS="MOVE">
-    <BUTTON TYPE="button" ONCLICK="moveRow(this, -1)" TITLE="Move up" ARIA-LABEL="Move slot {{slot}} up" {{up_disabled}}>&#8593;</BUTTON>
-    <BUTTON TYPE="button" ONCLICK="moveRow(this, 1)" TITLE="Move down" ARIA-LABEL="Move slot {{slot}} down" {{down_disabled}}>&#8595;</BUTTON>
+    <BUTTON TYPE="button" ONCLICK="moveRow(this, -1)" TITLE="上移" ARIA-LABEL="将槽位 {{slot}} 上移" {{up_disabled}}>&#8593;</BUTTON>
+    <BUTTON TYPE="button" ONCLICK="moveRow(this, 1)" TITLE="下移" ARIA-LABEL="将槽位 {{slot}} 下移" {{down_disabled}}>&#8595;</BUTTON>
   </TD>
 </TR>
 )HTML";
@@ -137,6 +137,6 @@ static const char pageMemoryRow[] PROGMEM = R"HTML(<TR>
 static const char pageMemoryOption[] PROGMEM = R"HTML(<OPTION VALUE="{{value}}" {{selected}}>{{value}}</OPTION>)HTML";
 
 static const char pageMemoryError[] PROGMEM = R"HTML(<H1>{{title}}</H1>
-<P>Slot {{slot}}: {{error}} No changes saved. Use your browser's Back button to correct the table.</P>)HTML";
+<P>槽位 {{slot}}: {{error}} 未保存更改。使用浏览器返回按钮修正表格。</P>)HTML";
 
 #endif // PAGE_MEMORY_H

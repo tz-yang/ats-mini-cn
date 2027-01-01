@@ -149,7 +149,7 @@ bool netTickTime()
     if(netState == NetState::Online && activeNetMode == NET_SYNC)
     {
       netStop();
-      statusShow("Time synchronized");
+      statusShow("Time Synced");
     }
   }
 
@@ -232,7 +232,7 @@ bool netTickTime()
       if(activeNetMode == NET_SYNC && now - attemptStarted >= NTP_TIMEOUT)
       {
         netStop();
-        statusShow("NTP sync failed");
+        statusShow("NTP Fail");
       }
       break;
   }
@@ -335,11 +335,11 @@ void netInit(uint8_t netMode)
       return;
     }
     netStarted = millis();
-    statusShow("Connecting to WiFi network...", nullptr, 0);
+    statusShow("Connecting WiFi...", nullptr, 0);
     wifiStartScan();
   }
   else
-    statusShow(("Use Access Point " + receiverName).c_str(), ("IP : 10.1.1.1 or " + receiverHostname(receiverName) + ".local").c_str());
+    statusShow(("Use AP: " + receiverName).c_str(), ("IP 10.1.1.1 / " + receiverHostname(receiverName) + ".local").c_str());
 }
 
 bool ntpIsAvailable()
@@ -462,10 +462,10 @@ static void wifiConnected(uint32_t now)
   attemptStarted = now;
   netState = NetState::Online;
   if(activeNetMode == NET_SYNC)
-    statusShow("Synchronizing time...", nullptr, 0);
+    statusShow("Syncing time...", nullptr, 0);
   else
-    statusShow(("Connected to WiFi network (" + WiFi.SSID() + ")").c_str(),
-               (WiFi.localIP().toString() + " or " + receiverHostname(receiverName) + ".local").c_str());
+    statusShow(("WiFi OK (" + WiFi.SSID() + ")").c_str(),
+               (WiFi.localIP().toString() + " / " + receiverHostname(receiverName) + ".local").c_str());
 }
 
 static void wifiConnectionFailed()
@@ -480,7 +480,7 @@ static void wifiConnectionFailed()
     WiFi.scanDelete();
   }
   if(activeNetMode == NET_AP_CONNECT)
-    statusShow("No WiFi connection", ("AP: " + receiverName + " at 10.1.1.1").c_str());
+    statusShow("WiFi Off", ("AP: " + receiverName + " IP 10.1.1.1").c_str());
   else
-    statusShow("No WiFi connection");
+    statusShow("WiFi Off");
 }

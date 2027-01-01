@@ -106,6 +106,7 @@ extern const FMRegion fmRegions[];
 extern const char *const fmStereoDesc[];
 extern const char *const sleepModeDesc[];
 extern const char *const uiLayoutDesc[];
+extern const uint8_t defaultStepIdx[4];
 extern const char *const usbModeDesc[];
 extern const char *const tcpModeDesc[];
 extern const char *const bleModeDesc[];

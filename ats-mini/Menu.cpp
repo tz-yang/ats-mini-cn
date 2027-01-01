@@ -173,7 +173,7 @@ static const char *menu[] =
 
 
 static uint8_t updateFwIdx = 0;
-static const char *const updateFwActions[] = {"Check", "Update"};
+static const char *const updateFwActions[] = {"检查", "更新"};
 
 int8_t settingsIdx = MENU_BRIGHTNESS;
 
@@ -191,7 +191,7 @@ static const char *settings[] =
   "滚动方向",
   "编码器加速",
   "RDS",
-  "FM立体声",
+  "FM-Stereo",
   "FM地区",
   "电容",
   "功放类别",
@@ -261,7 +261,7 @@ const RDSMode rdsMode[] =
   { RDS_PS | RDS_PI | RDS_RT | RDS_PT | RDS_RBDS, "ALL-CT (US)" },
   { RDS_PS | RDS_PI | RDS_RT | RDS_PT | RDS_CT, "ALL (EU)" },
   { RDS_PS | RDS_PI | RDS_RT | RDS_PT | RDS_CT | RDS_RBDS, "ALL (US)" },
-  { RDS_OFF, "OFF"},
+  { RDS_OFF, "关"},
 };
 
 uint8_t getRDSMode() { return(rdsMode[rdsModeIdx].mode); }
@@ -273,7 +273,7 @@ int getTotalRDSModes() { return(ITEM_COUNT(rdsMode)); }
 
 uint8_t sleepModeIdx = SLEEP_LOCKED;
 const char *const sleepModeDesc[] =
-{ "Locked", "Unlocked", "CPU Sleep" };
+{ "固定", "启", "CPU睡眠" };
 
 int getTotalSleepModes() { return(ITEM_COUNT(sleepModeDesc)); }
 
@@ -358,7 +358,7 @@ static uint8_t dateTimeSecond;
 //
 uint8_t uiLayoutIdx = 0;
 const char *const uiLayoutDesc[] =
-{ "Default", "S-Meter" };
+{ "Default", "S-表" };
 
 int getTotalUILayouts() { return(ITEM_COUNT(uiLayoutDesc)); }
 
@@ -368,7 +368,7 @@ int getTotalUILayouts() { return(ITEM_COUNT(uiLayoutDesc)); }
 
 uint8_t usbModeIdx = USB_OFF;
 const char *const usbModeDesc[] =
-{ "Off", "Ad hoc", "CAT TS-2000", "FM-DX" };
+{ "关", "Ad Hoc", "CAT TS-2000", "FM-DX" };
 
 int getTotalUSBModes() { return(ITEM_COUNT(usbModeDesc)); }
 
@@ -378,7 +378,7 @@ int getTotalUSBModes() { return(ITEM_COUNT(usbModeDesc)); }
 
 uint8_t tcpModeIdx = TCP_OFF;
 const char *const tcpModeDesc[] =
-{ "Off", "Ad hoc", "CAT TS-2000", "FM-DX" };
+{ "关", "Ad Hoc", "CAT TS-2000", "FM-DX" };
 
 int getTotalTCPModes() { return(ITEM_COUNT(tcpModeDesc)); }
 
@@ -389,7 +389,7 @@ int getTotalTCPModes() { return(ITEM_COUNT(tcpModeDesc)); }
 uint8_t bleModeIdx = BLE_OFF;
 static uint8_t bleModeMenuIdx = BLE_OFF;
 const char *const bleModeDesc[] =
-{ "Off", "Ad hoc", "CAT TS-2000", "FM-DX", "HID", "Unpair All" };
+{ "关", "Ad Hoc", "CAT TS-2000", "FM-DX", "HID", "Unpair All" };
 
 int getTotalBluetoothModes() { return(ITEM_COUNT(bleModeDesc)); }
 
@@ -399,7 +399,7 @@ int getTotalBluetoothModes() { return(ITEM_COUNT(bleModeDesc)); }
 
 uint8_t wifiModeIdx = NET_OFF;
 const char *const wifiModeDesc[] =
-{ "Off", "AP Only", "AP+Connect", "Connect", "Sync Only" };
+{ "关", "单AP", "AP+连接", "连接", "单 Sync" };
 
 int getTotalWiFiModes() { return(ITEM_COUNT(wifiModeDesc)); }
 
@@ -444,7 +444,7 @@ static const Step amSteps[] =
 };
 
 static const Step *steps[4] = { fmSteps, ssbSteps, ssbSteps, amSteps };
-static const uint8_t defaultStepIdx[4] = { 2, 5, 5, 1 };
+const uint8_t defaultStepIdx[4] = { 2, 5, 5, 1 };
 
 static int getLastStep(int mode)
 {
@@ -504,7 +504,7 @@ static uint8_t getMaxFreqInputPos()
 
 static const Bandwidth fmBandwidths[] =
 {
-  { 0, "Auto", 0 }, // Automatic - default
+  { 0, "自动", 0 }, // Automatic - default
   { 1, "110k", 110000 }, // Force wide (110 kHz) channel filter.
   { 2, "84k", 84000 },
   { 3, "60k", 60000 },
@@ -616,7 +616,7 @@ static void showScanMessage()
   clearStationInfo();
   rssi = snr = 0;
   drawScreen();
-  drawMessage("Scanning...");
+  drawMessage("扫描中...");
 }
 
 static bool resolveScanSettings(uint32_t from, uint32_t to, uint32_t step, uint32_t bandwidth,
@@ -801,7 +801,7 @@ static void clickVolumeMenu(bool shortPress)
   {
     dialVolume = !dialVolume;
     prefsRequestSave(SAVE_SETTINGS);
-    statusShow(dialVolume ? "Dial: Volume" : "Dial: Frequency");
+    statusShow(dialVolume ? "音量模式" : "频率模式");
   }
   else currentCmd = CMD_VOLUME;
 }
@@ -839,7 +839,13 @@ static void clickScan(bool shortPress)
     showScanMessage();
     scanRun(currentFrequency, currentMode == FM ? 100000 : 10000);
   }
-  else currentCmd = CMD_NONE;
+  else
+  {
+    // Long press: autostore current band
+    int stored = autostoreBand(bandIdx);
+    (void)stored;  // result already shown on screen
+    currentCmd = CMD_NONE;
+  }
 }
 
 static void doTheme(int16_t enc)
@@ -950,7 +956,7 @@ static void doDspPatches(int16_t enc)
   uint8_t slots[PATCH_SET_COUNT + 1], selected;
   uint8_t count = dspPatchSlots(slots, selected);
   if(!patchesSelect(slots[wrap_range(selected, enc, 0, count - 1)]))
-    statusShow("Patch request busy", "Try again when finished");
+    statusShow("补丁加载中", "Retry");
 }
 
 void doCal(int16_t enc)
@@ -1615,37 +1621,7 @@ static const char *menuText(const char *text, char (&buffer)[32])
   return buffer;
 }
 
-// Check if string contains any CJK character (codepoint 0x4E00-0x9FFF)
-static bool hasCJK(const char* s, size_t len) {
-    for (size_t i = 0; i < len; ) {
-        uint8_t b = (uint8_t)s[i];
-        uint32_t cp = b; int cb = 1;
-        if ((b & 0xE0) == 0xC0 && i+1 < len) { cp = ((b & 0x1F) << 6) | ((uint8_t)s[i+1] & 0x3F); cb = 2; }
-        else if ((b & 0xF0) == 0xE0 && i+2 < len) { cp = ((b & 0x0F) << 12) | (((uint8_t)s[i+1] & 0x3F) << 6) | ((uint8_t)s[i+2] & 0x3F); cb = 3; }
-        else if ((b & 0xF8) == 0xF0 && i+3 < len) { cp = ((b & 0x07) << 18) | (((uint8_t)s[i+1] & 0x3F) << 12) | (((uint8_t)s[i+2] & 0x3F) << 6) | ((uint8_t)s[i+3] & 0x3F); cb = 4; }
-        if (cp >= 0x4E00 && cp <= 0x9FFF) return true;
-        i += cb;
-    }
-    return false;
-}
-
-// Draw text with automatic CJK detection and mixed rendering.
-// Caller sets spr's text color and datum before calling.
-// NOTE: LovyanGFX has no getTextDatum(), so we use TL_DATUM internally.
-static void drawTextMixed(const char* text, int x, int y, const lgfx::IFont* ascii_font = nullptr) {
-    size_t len = strlen(text);
-    if (!hasCJK(text, len)) {
-        // Pure ASCII: use standard drawString (honors caller's datum)
-        spr.drawString(text, x, y, ascii_font);
-        return;
-    }
-    // CJK mixed: draw left-to-right with TL_DATUM
-    // We assume caller already adjusted x/y for their datum (center/right)
-    spr.setTextDatum(TL_DATUM);
-    // Use 0xFFFF (white) as default CJK color; drawBitmap uses this for CJK glyphs
-    // ASCII chars use spr's current textColor set by caller
-    cn_font_draw_string(spr, text, len, x, y, 0xFFFF, ascii_font);
-}
+// hasCJK and drawTextMixed now defined in Common.h (inline, uses spr.getRawColor())
 
 static void drawMenuText(const char *text, int x, int y, const lgfx::IFont *font = nullptr)
 {
@@ -1672,9 +1648,15 @@ static void drawCommon(const char *title, int x, int y, bool cursor = false)
   spr.drawLine(x, 19+y, x+MENU_WIDTH-1, 19+y, TH.menu_border);
 
   spr.setFont(FONT_DEFAULT);
-  spr.setTextColor(TH.menu_item);
   if(cursor)
+  {
     spr.fillRoundRect(x+1, 24+y+(2*16), MENU_WIDTH-2, 16, 2, TH.menu_hl_bg);
+    spr.setTextColor(TH.menu_hl_text);
+  }
+  else
+  {
+    spr.setTextColor(TH.menu_item);
+  }
 }
 
 // Row zero is the highlighted item at the center of the list.
@@ -1699,7 +1681,7 @@ static void drawOptionRow(const char *option, int x, int y, int row)
 
 static void drawMenu(int x, int y)
 {
-  drawCommon("Menu", x, y, true);
+  drawCommon("菜单", x, y, true);
 
   int count = ITEM_COUNT(menu);
   for(int i=-2 ; i<3 ; i++)
@@ -1710,7 +1692,7 @@ static void drawMenu(int x, int y)
 
 static void drawSettings(int x, int y)
 {
-  drawCommon("Settings", x, y, true);
+  drawCommon("设置", x, y, true);
 
   int count = ITEM_COUNT(settings);
   for(int i=-2 ; i<3 ; i++)
@@ -2039,7 +2021,7 @@ static void drawAgc(int x, int y)
   {
     spr.setFont(&lgfx::fonts::Orbitron_Light_24);
     drawMenuText("AGC", cx, 48+y);
-    drawMenuText("On", cx, 72+y);
+    drawMenuText("启", cx, 72+y);
     spr.setFont(FONT_DEFAULT);
   }
   else
@@ -2066,7 +2048,7 @@ static void drawSquelch(int x, int y)
   }
   else
   {
-    drawMenuText("Off", cx, 60+y, FONT_LARGE);
+    drawMenuText("关", cx, 60+y, FONT_LARGE);
     drawMenuText(squelchParam? "(snr)":"(rssi)", cx, 90+y, FONT_LARGE);
   }
 }
@@ -2079,7 +2061,7 @@ static void drawSoftMuteMaxAtt(int x, int y)
   spr.setTextDatum(MC_DATUM);
 
   spr.setTextColor(TH.menu_param);
-  drawMenuText("Max Attn", cx, 32+y, FONT_SMALL);
+  drawMenuText("MAX 衰减", cx, 32+y, FONT_SMALL);
   spr.drawNumber(softMuteMaxAttIdx, cx, 60+y, FONT_LARGE);
   drawMenuText("dB", cx, 90+y, FONT_LARGE);
 }
@@ -2118,10 +2100,10 @@ static void drawAvc(int x, int y)
   spr.setTextColor(TH.menu_param);
   if(isSSB() && ssbAvcHold)
   {
-    drawMenuText("Hold", cx, 60+y, FONT_LARGE);
+    drawMenuText("继续", cx, 60+y, FONT_LARGE);
     return;
   }
-  drawMenuText("Max Gain", cx, 32+y, FONT_SMALL);
+  drawMenuText("MAX Gain", cx, 32+y, FONT_SMALL);
 
   // Only show AVC for AM and SSB modes
   if(currentMode!=FM)
@@ -2204,9 +2186,9 @@ static void drawOffTimer(int x, int y)
   uint16_t minutes = offTimerMinutes;
   char text[16];
   if(minutes) snprintf(text, sizeof(text), "%u", minutes);
-  else strlcpy(text, "Off", sizeof(text));
+  else strlcpy(text, "关", sizeof(text));
   drawMenuText(text, cx, 60+y, FONT_LARGE);
-  if(minutes) drawMenuText("min", cx, 88+y, FONT_SMALL);
+  if(minutes) drawMenuText("Min", cx, 88+y, FONT_SMALL);
 }
 
 static void drawSleep(int x, int y)
@@ -2220,10 +2202,10 @@ static void drawSleep(int x, int y)
   if(currentSleep)
   {
     spr.drawNumber(currentSleep, cx, 60+y, FONT_LARGE);
-    drawMenuText("sec", cx, 88+y, FONT_SMALL);
+    drawMenuText("Sec", cx, 88+y, FONT_SMALL);
   }
   else
-    drawMenuText("Off", cx, 60+y, FONT_LARGE);
+    drawMenuText("关", cx, 60+y, FONT_LARGE);
 }
 
 static void drawToggle(const char *title, bool enabled, int x, int y)
@@ -2233,7 +2215,7 @@ static void drawToggle(const char *title, bool enabled, int x, int y)
   spr.setTextDatum(MC_DATUM);
 
   spr.setTextColor(TH.menu_param);
-  drawMenuText(enabled ? "On" : "Off", x + MENU_WIDTH / 2, 60+y, FONT_LARGE);
+  drawMenuText(enabled ? "启" : "关", x + MENU_WIDTH / 2, 60+y, FONT_LARGE);
 }
 
 static void drawScrollDir(int x, int y)
@@ -2261,30 +2243,30 @@ static void drawInfo(int x, int y)
   spr.fillRoundRect(x, 1+y, MENU_WIDTH, 110, 4, TH.box_bg);
   spr.drawRoundRect(x, 1+y, MENU_WIDTH, 110, 4, TH.box_border);
 
-  drawMenuText("Step:", labelX, 64+y+(-3*16), FONT_SMALL);
+  drawMenuText("步进:", labelX, 64+y+(-3*16), FONT_SMALL);
   drawMenuText(getCurrentStep()->desc, valueX, 64+y+(-3*16), FONT_SMALL);
 
-  drawMenuText("BW:", labelX, 64+y+(-2*16), FONT_SMALL);
+  drawMenuText("带宽:", labelX, 64+y+(-2*16), FONT_SMALL);
   drawMenuText(getCurrentBandwidth()->desc, valueX, 64+y+(-2*16), FONT_SMALL);
 
   if(!agcNdx && !agcIdx)
   {
     drawMenuText("AGC:", labelX, 64+y+(-1*16), FONT_SMALL);
-    drawMenuText("On", valueX, 64+y+(-1*16), FONT_SMALL);
+    drawMenuText("启", valueX, 64+y+(-1*16), FONT_SMALL);
   }
   else
   {
     sprintf(text, "%2.2d", agcNdx);
-    drawMenuText("Att:", labelX, 64+y+(-1*16), FONT_SMALL);
+    drawMenuText("衰减:", labelX, 64+y+(-1*16), FONT_SMALL);
     drawMenuText(text, valueX, 64+y+(-1*16), FONT_SMALL);
   }
 
   if(currentCmd == CMD_NONE && dialVolume) spr.setTextColor(TH.box_bg, TH.box_text);
-  drawMenuText("Vol:", labelX, 64+y+(0*16), FONT_SMALL);
+  drawMenuText("音量:", labelX, 64+y+(0*16), FONT_SMALL);
   if(muteOn(MUTE_MAIN) || muteOn(MUTE_SQUELCH))
   {
     spr.setTextColor(TH.box_off_text, TH.box_off_bg);
-    sprintf(text, muteOn(MUTE_MAIN) ? "mute" : "%d/sq", volume);
+    sprintf(text, muteOn(MUTE_MAIN) ? "静音" : "%d/静噪", volume);
     drawMenuText(text, valueX, 64+y+(0*16), FONT_SMALL);
     spr.setTextColor(TH.box_text);
   }
@@ -2307,9 +2289,9 @@ static void drawInfo(int x, int y)
     drawMenuText("AVC:", labelX, 64+y + (1*16), FONT_SMALL);
 
     if(currentMode==FM)
-      sprintf(text, "n/a");
+      sprintf(text, "无");
     else if(isSSB() && ssbAvcHold)
-      sprintf(text, "Hold");
+      sprintf(text, "继续");
     else if(isSSB())
       sprintf(text, "%2.2ddB", SsbAvcIdx);
     else
@@ -2324,7 +2306,7 @@ static void drawInfo(int x, int y)
   if(minutes && (!clock || millis() / BACKGROUND_REFRESH_TIME % 2))
   {
     snprintf(text, sizeof(text), "%02u:%02u", minutes / 60, minutes % 60);
-    drawMenuText("Zzz:", labelX, 64+y+(2*16), FONT_SMALL);
+    drawMenuText("睡眠:", labelX, 64+y+(2*16), FONT_SMALL);
     drawMenuText(text, valueX, 64+y+(2*16), FONT_SMALL);
   }
   else if(clock)
@@ -2332,7 +2314,7 @@ static void drawInfo(int x, int y)
     uint16_t year;
     uint8_t month, day, weekday;
     char date[6];
-    const char *label = "Time:";
+    const char *label = "时间:";
 
     if(clockGetDate(&year, &month, &day, &weekday))
     {
