@@ -375,7 +375,8 @@ int getTotalUILayouts() { return(ITEM_COUNT(uiLayoutDesc)); }
 // USB Port Mode Menu
 //
 
-uint8_t usbModeIdx = USB_OFF;
+// Remote control and screenshots stay available over USB without a setting change.
+uint8_t usbModeIdx = USB_ADHOC;
 const char *const usbModeDesc[] =
 { "关", "Ad Hoc", "CAT TS-2000", "FM-DX" };
 
