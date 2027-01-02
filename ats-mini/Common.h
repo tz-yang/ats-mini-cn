@@ -433,6 +433,7 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed = false);
 // One gesture per call: a single click, a double click, or a held button.
 bool handleClick();
 bool handleDoubleClick();
+bool handleTripleClick();
 bool handleLongPress();
 // Restart the display sleep and popup timeouts after a remote action.
 void resetActivityTimers();

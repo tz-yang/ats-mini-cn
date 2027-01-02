@@ -837,6 +837,19 @@ bool handleLongPress()
   return(true);
 }
 
+// Triple click toggles mute on the play screen. The volume popup is shown as
+// feedback, and it displays the mute state.
+bool handleTripleClick()
+{
+  elapsedSleep = elapsedCommand = millis();
+  if(sleepOn()) return(false);
+  if(currentCmd != CMD_NONE && currentCmd != CMD_VOLUME) return(false);
+
+  currentCmd = CMD_VOLUME;
+  muteOn(MUTE_MAIN, !muteOn(MUTE_MAIN));
+  return(true);
+}
+
 //
 // Main event loop
 //
@@ -862,6 +875,8 @@ void loop()
     needRedraw |= handleRotation(encCount, encCountAccel, button.isPressed);
   else if(!physicalPushAndRotate && button.isLongPressed)
     needRedraw |= handleLongPress();
+  else if(!physicalPushAndRotate && button.wasTripleClicked)
+    needRedraw |= handleTripleClick();
   else if(!physicalPushAndRotate && button.wasDoubleClicked)
     needRedraw |= handleDoubleClick();
   else if(!physicalPushAndRotate && button.wasClicked)

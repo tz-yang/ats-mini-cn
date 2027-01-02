@@ -10,19 +10,25 @@ void ButtonTracker::reset() {
   lastStableState = false;
   longPressReported = false;
   clickPending = false;
+  doublePending = false;
   lastDebounceTime = millis();
   pressStartTime = 0;
   clickPendingTime = 0;
+  doublePendingTime = 0;
 }
 
 ButtonTracker::State ButtonTracker::update(bool currentState, unsigned int debounceInterval) {
   unsigned long now = millis();
-  State result = {false, false, false, false};
+  State result = {false, false, false, false, false};
 
-  // A single click is only confirmed once no second click arrives in time.
+  // Clicks are only confirmed once no further click arrives in time.
   if (clickPending && (now - clickPendingTime) >= DOUBLE_CLICK_INTERVAL) {
     clickPending = false;
     result.wasClicked = true;
+  }
+  if (doublePending && (now - doublePendingTime) >= DOUBLE_CLICK_INTERVAL) {
+    doublePending = false;
+    result.wasDoubleClicked = true;
   }
 
   // Debounce logic
@@ -41,10 +47,13 @@ ButtonTracker::State ButtonTracker::update(bool currentState, unsigned int debou
         pressStartTime = now;
         longPressReported = false;
       } else if ((now - pressStartTime) < LONG_PRESS_INTERVAL) {
-        if (clickPending) {
+        if (doublePending) {
+          doublePending = false;
+          result.wasTripleClicked = true;
+        } else if (clickPending) {
           clickPending = false;
-          result.wasClicked = false;
-          result.wasDoubleClicked = true;
+          doublePending = true;
+          doublePendingTime = now;
         } else {
           clickPending = true;
           clickPendingTime = now;
@@ -61,6 +70,7 @@ ButtonTracker::State ButtonTracker::update(bool currentState, unsigned int debou
       (now - pressStartTime) >= LONG_PRESS_INTERVAL) {
     longPressReported = true;
     clickPending = false;
+    doublePending = false;
     result.wasClicked = false;
     result.isLongPressed = true;
   }
