@@ -25,7 +25,7 @@
 // SI473/5 and UI
 #define MIN_ELAPSED_TIME         5  // 300
 #define MIN_ELAPSED_RSSI_TIME  200  // RSSI check uses IN_ELAPSED_RSSI_TIME * 6 = 1.2s
-#define ELAPSED_COMMAND      10000  // time to turn off the last command controlled by encoder. Time to goes back to the VFO control // G8PTN: Increased time and corrected comment
+#define ELAPSED_COMMAND       5000  // Time to turn off the last command controlled by encoder
 #define DEFAULT_VOLUME          35  // change it for your favorite sound volume
 #define DEFAULT_SLEEP            0  // Default sleep interval, range = 0 (off) to 255 in steps of 5
 #define RDS_CHECK_TIME         250  // Increased from 90
@@ -79,7 +79,6 @@ uint8_t FmRegionIdx = 0;                // FM Region
 uint16_t currentBrt = 130;              // Display brightness, range = 10 to 255 in steps of 5
 uint16_t currentSleep = DEFAULT_SLEEP;  // Display sleep timeout, range = 0 to 255 in steps of 5
 long elapsedSleep = millis();           // Display sleep timer
-bool dialVolume = false;                // Main-screen dial controls volume
 bool encoderAcceleration = true;        // Accelerate fast encoder rotation
 bool zoomMenu = false;                  // Display zoomed menu item
 int8_t scrollDirection = 1;             // Menu scroll direction
@@ -635,21 +634,18 @@ bool doDigit(int16_t enc)
 }
 
 
-bool clickFreq(bool shortPress)
+bool clickFreq()
 {
-  if (shortPress) {
-    bool updated = updateFrequency(currentFrequency - currentFrequency % getFreqInputStep(), false);
+  bool updated = updateFrequency(currentFrequency - currentFrequency % getFreqInputStep(), false);
 
-    if (updated) {
-      prefsRequestSave(SAVE_CUR_BAND);
-      // Clear current station name and information
-      clearStationInfo();
-      // Check for named frequencies
-      identifyFrequency(currentFrequency);
-    }
-    return true;
+  if (updated) {
+    prefsRequestSave(SAVE_CUR_BAND);
+    // Clear current station name and information
+    clearStationInfo();
+    // Check for named frequencies
+    identifyFrequency(currentFrequency);
   }
-  return false;
+  return(true);
 }
 
 bool processRssiSnr()
@@ -702,86 +698,124 @@ bool processRssiSnr()
 // Shared by the physical encoder, BLE HID, and ad hoc R/r commands.
 bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
 {
-  if(!enc || (sleepOn() && sleepModeIdx == SLEEP_LOCKED)) return false;
+  if(!enc || (sleepOn() && sleepModeIdx == SLEEP_LOCKED)) return(false);
   if(!encoderAcceleration) accelerated = enc;
+
   bool changed = false;
-  if(pressed)
+  if(pressed && currentCmd == CMD_FREQ)
   {
-    switch(currentCmd)
-    {
-      case CMD_NONE:
-      case CMD_TUNE:
-        currentCmd = CMD_FREQ;
-        changed = true;
-        break;
-      case CMD_FREQ:
-        doSelectDigit(enc);
-        changed = true;
-        break;
-      case CMD_SEEK:
-        changed = doTune(enc);
-        prefsRequestSave(SAVE_CUR_BAND);
-        break;
-    }
+    // Frequency entry keeps the held rotation for picking the digit
+    doSelectDigit(enc);
+    changed = true;
+  }
+  else if(pressed && (currentCmd == CMD_NONE || currentCmd == CMD_VOLUME))
+  {
+    // Holding the button turns the dial into a volume control
+    currentCmd = CMD_VOLUME;
+    doVolume(accelerated);
+    changed = true;
+  }
+  else if(pressed)
+  {
+    // Holding the button accelerates the popup that is already open
+    changed = doSideBar(currentCmd, enc, accelerated);
+  }
+  else if(currentCmd == CMD_FREQ)
+  {
+    changed = doDigit(enc);
+    prefsRequestSave(SAVE_CUR_BAND);
+  }
+  else if(currentCmd == CMD_SCAN)
+  {
+    // The scan graph follows the dial
+    changed = doTune(accelerated);
+    prefsRequestSave(SAVE_CUR_BAND);
+  }
+  else if(currentCmd != CMD_NONE && currentCmd != CMD_VOLUME)
+  {
+    changed = doSideBar(currentCmd, enc, accelerated);
   }
   else
   {
-    uint16_t cmd = currentCmd;
-    if(cmd == CMD_NONE) cmd = dialVolume ? CMD_VOLUME : CMD_TUNE;
-    switch(cmd)
+    // A spin after the volume popup closes returns to tuning
+    if(currentCmd == CMD_VOLUME) currentCmd = CMD_NONE;
+
+    switch(searchMode)
     {
-      case CMD_TUNE:
-      case CMD_SCAN:
-        changed = doTune(accelerated);
-        prefsRequestSave(SAVE_CUR_BAND);
-        break;
-      case CMD_FREQ:
-        changed = doDigit(enc);
-        prefsRequestSave(SAVE_CUR_BAND);
-        break;
-      case CMD_SEEK:
+      case SEARCH_AUTO:
         changed = doSeek(enc, accelerated);
         prefsRequestSave(SAVE_CUR_BAND);
         break;
+      case SEARCH_MEMORY:
+        changed = doMemoryStep(enc);
+        break;
       default:
-        changed = doSideBar(cmd, enc, accelerated);
+        changed = doTune(accelerated);
+        prefsRequestSave(SAVE_CUR_BAND);
         break;
     }
   }
   elapsedSleep = elapsedCommand = millis();
-  return changed;
+  return(changed);
+}
+
+// A single click cycles the dial between manual tuning, seek and the memory list.
+static void cycleSearchMode()
+{
+  for(uint8_t i = 0; i < 3; i++)
+  {
+    searchMode = (searchMode + 1) % 3;
+    // The memory list is only offered once the band has stored stations
+    if(searchMode != SEARCH_MEMORY || memoryListAvailable()) break;
+  }
+  statusShow(searchModeDesc());
 }
 
 // Shared by the physical button, BLE HID, and ad hoc e/E commands.
-bool handleClick(bool shortPress)
+bool handleClick()
 {
-  const uint16_t shortcut = dialVolume ? CMD_TUNE : CMD_VOLUME;
   elapsedSleep = elapsedCommand = millis();
+
   if(sleepOn())
+    sleepOn(false);
+  else if(currentCmd != CMD_NONE)
   {
-    if(currentSleep)
-      sleepOn(false);
-    else if(sleepModeIdx == SLEEP_UNLOCKED)
-    {
-      if(shortPress && currentCmd == CMD_NONE)
-        currentCmd = shortcut;
-      else if(currentCmd == CMD_TUNE)
-        currentCmd = CMD_NONE;
-      else if(currentCmd == CMD_VOLUME)
-        clickHandler(currentCmd, shortPress);
-    }
-    else return false;
-  }
-  else if(!clickHandler(currentCmd, shortPress))
-  {
-    if(currentCmd != CMD_NONE)
+    const uint16_t cmd = currentCmd;
+    clickHandler(cmd);
+    // Menus and the date/time editor stay open until a long press closes them
+    if(currentCmd == cmd && cmd != CMD_MENU && cmd != CMD_SETTINGS && cmd != CMD_DATETIME)
       currentCmd = CMD_NONE;
-    else
-      currentCmd = shortPress ? shortcut : CMD_MENU;
   }
+  else cycleSearchMode();
+
   // Waking the display or loading schedules can take time.
   elapsedSleep = elapsedCommand = millis();
-  return true;
+  return(true);
+}
+
+bool handleDoubleClick()
+{
+  elapsedSleep = elapsedCommand = millis();
+  if(sleepOn()) return(false);
+
+  if(currentCmd == CMD_NONE) currentCmd = CMD_BAND;
+  else if(!clickMenuSecondary()) closePopup();
+
+  elapsedSleep = elapsedCommand = millis();
+  return(true);
+}
+
+bool handleLongPress()
+{
+  elapsedSleep = elapsedCommand = millis();
+  if(sleepOn()) return(false);
+
+  // Long press opens the menu, and closes whatever is already open
+  if(currentCmd == CMD_NONE) currentCmd = CMD_MENU;
+  else closePopup();
+
+  elapsedSleep = elapsedCommand = millis();
+  return(true);
 }
 
 //
@@ -808,12 +842,11 @@ void loop()
   if(encCount)
     needRedraw |= handleRotation(encCount, encCountAccel, button.isPressed);
   else if(!physicalPushAndRotate && button.isLongPressed)
-  {
-    sleepOn(!sleepOn());
-    elapsedSleep = elapsedCommand = millis();
-  }
-  else if(!physicalPushAndRotate && (button.wasClicked || button.wasShortPressed))
-    needRedraw |= handleClick(button.wasShortPressed);
+    needRedraw |= handleLongPress();
+  else if(!physicalPushAndRotate && button.wasDoubleClicked)
+    needRedraw |= handleDoubleClick();
+  else if(!physicalPushAndRotate && button.wasClicked)
+    needRedraw |= handleClick();
 
   // Each source executes independently, so simultaneous inputs are not lost.
   needRedraw |= usbLoop(usbModeIdx);
@@ -881,7 +914,7 @@ void loop()
   if(needRedraw) background_timer = currentTime;
   if((currentTime - background_timer) > BACKGROUND_REFRESH_TIME)
   {
-    if(currentCmd == CMD_NONE || currentCmd == CMD_TUNE) needRedraw = true;
+    if(currentCmd == CMD_NONE) needRedraw = true;
     background_timer = currentTime;
   }
 

@@ -107,8 +107,8 @@ The ad hoc protocol is the main remote-control protocol. It can be used over:
 |--------------|---------------------|--------------------------------------------------------------------------------------------------|
 | <kbd>R</kbd> | Rotate Encoder Up   | Same effect as turning the dial clockwise                                                        |
 | <kbd>r</kbd> | Rotate Encoder Down | Same effect as turning the dial counter-clockwise                                                    |
-| <kbd>e</kbd> | Encoder Click       | The <kbd>e</kbd> emulates a single click and can not be used for preferences reset or long press |
-| <kbd>E</kbd> | Encoder Short Press | The <kbd>E</kbd> emulates a short press (>0.5 sec)                                               |
+| <kbd>e</kbd> | Encoder Click       | The <kbd>e</kbd> emulates a single click and can not be used for preferences reset |
+| <kbd>E</kbd> | Encoder Long Press  | The <kbd>E</kbd> emulates a long press (>0.6 sec)                                                |
 | <kbd>V</kbd> | Volume Up           |                                                                                                  |
 | <kbd>v</kbd> | Volume Down         |                                                                                                  |
 | <kbd>B</kbd> | Next Band           |                                                                                                  |
@@ -304,10 +304,10 @@ In this mode the receiver looks for supported BLE HID devices and maps their key
 | Next Track              | Press and rotate encoder up   | Uses the receiver's press-and-rotate gesture                    |
 | Previous Track          | Press and rotate encoder down | Uses the receiver's press-and-rotate gesture                    |
 | Play/Pause single click | Encoder click                 |                                                                 |
-| Play/Pause double click | Encoder short press           | Only available on devices that do not report the click duration |
-| Play/Pause short press  | Encoder short press           | Only available on devices that report the click duration        |
+| Play/Pause double click | Encoder double click          | Only available on devices that do not report the click duration |
+| Play/Pause short press  | Encoder long press            | Only available on devices that report the click duration        |
 
-The press-and-rotate mapping is useful for actions that already depend on that gesture, such as direct frequency input mode and fine tuning in Seek mode.
+The press-and-rotate mapping is useful for actions that already depend on that gesture, such as volume adjustment and direct frequency input mode.
 
 ## Community software
 

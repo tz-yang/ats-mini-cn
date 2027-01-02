@@ -280,7 +280,6 @@ extern uint8_t sleepModeIdx;
 extern bool zoomMenu;
 extern int8_t scrollDirection;
 extern bool encoderHalfStep;
-extern bool dialVolume;
 extern bool encoderAcceleration;
 extern uint8_t utcOffsetIdx;
 extern uint8_t uiLayoutIdx;
@@ -321,7 +320,7 @@ bool updateFrequency(int64_t newFreq, bool wrap = true);
 bool doSeek(int16_t enc, int16_t enca);
 // FM/AM hardware seek; return whether the display needs updating.
 bool seekStation(bool up);
-bool clickFreq(bool shortPress);
+bool clickFreq();
 uint8_t doAbout(int16_t enc);
 bool consumeAbortPending();
 
@@ -393,6 +392,9 @@ bool netTickTime();
 
 // Shared receiver control actions. Return whether the display needs updating.
 bool handleRotation(int16_t enc, int16_t accelerated, bool pressed = false);
-bool handleClick(bool shortPress);
+// One gesture per call: a single click, a double click, or a held button.
+bool handleClick();
+bool handleDoubleClick();
+bool handleLongPress();
 
 #endif // COMMON_H

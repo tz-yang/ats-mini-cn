@@ -14,7 +14,8 @@ struct BleHidState {
   bool isPressed = false;
   int16_t rotation = 0;
   bool wasClicked = false;
-  bool wasShortPressed = false;
+  bool wasDoubleClicked = false;
+  bool isLongPressed = false;
 };
 
 class BleHidCentral : public BleCentral {

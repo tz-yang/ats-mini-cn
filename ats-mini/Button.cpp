@@ -8,13 +8,22 @@ ButtonTracker::ButtonTracker() {
 void ButtonTracker::reset() {
   lastState = false;
   lastStableState = false;
+  longPressReported = false;
+  clickPending = false;
   lastDebounceTime = millis();
   pressStartTime = 0;
+  clickPendingTime = 0;
 }
 
 ButtonTracker::State ButtonTracker::update(bool currentState, unsigned int debounceInterval) {
   unsigned long now = millis();
   State result = {false, false, false, false};
+
+  // A single click is only confirmed once no second click arrives in time.
+  if (clickPending && (now - clickPendingTime) >= DOUBLE_CLICK_INTERVAL) {
+    clickPending = false;
+    result.wasClicked = true;
+  }
 
   // Debounce logic
   if (currentState != lastState) {
@@ -28,17 +37,17 @@ ButtonTracker::State ButtonTracker::update(bool currentState, unsigned int debou
     if (currentState != lastStableState) {
       lastStableState = currentState;
 
-      // Handle press start
       if (currentState) {
         pressStartTime = now;
-      } else { // Handle release
-        unsigned long pressDuration = now - pressStartTime;
-        if (pressDuration < LONG_PRESS_INTERVAL) {
-          if (pressDuration >= SHORT_PRESS_INTERVAL) {
-            result.wasShortPressed = true;
-          } else {
-            result.wasClicked = true;
-          }
+        longPressReported = false;
+      } else if ((now - pressStartTime) < LONG_PRESS_INTERVAL) {
+        if (clickPending) {
+          clickPending = false;
+          result.wasClicked = false;
+          result.wasDoubleClicked = true;
+        } else {
+          clickPending = true;
+          clickPendingTime = now;
         }
       }
     }
@@ -47,9 +56,13 @@ ButtonTracker::State ButtonTracker::update(bool currentState, unsigned int debou
   // Update current pressed state
   result.isPressed = lastStableState;
 
-  // Check for long press (still pressed)
-  if (result.isPressed) {
-    result.isLongPressed = ((now - pressStartTime) >= LONG_PRESS_INTERVAL);
+  // A long press is reported once, while the button is still held
+  if (result.isPressed && !longPressReported &&
+      (now - pressStartTime) >= LONG_PRESS_INTERVAL) {
+    longPressReported = true;
+    clickPending = false;
+    result.wasClicked = false;
+    result.isLongPressed = true;
   }
   return result;
 }

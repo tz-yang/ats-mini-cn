@@ -1,1 +1,1 @@
-Hold the Volume menu item for half a second to switch the main dial between tuning and volume. The radio remembers your choice and highlights the Vol: label when the dial controls volume. See [discussion #413](https://github.com/esp32-si4732/ats-mini/discussions/413).
+Hold the encoder button and rotate on the main screen to adjust the volume. The radio no longer needs a separate dial function to be selected first, so the dial always tunes and the volume shortcut is always available.

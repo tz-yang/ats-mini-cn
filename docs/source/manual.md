@@ -34,46 +34,58 @@ Controls are implemented through the encoder knob:
 
 | Gesture                | Result                                                                |
 |------------------------|-----------------------------------------------------------------------|
-| Rotate                 | Tunes frequency or adjusts volume in VFO mode, navigates menus, adjusts parameters.                  |
-| Click (<0.5 sec)       | Opens menu, selects.                                                  |
-| Short press (>0.5 sec) | Selects the other dial function in VFO mode, context-dependent action in other modes. |
-| Long press (>2 sec)    | Sleep on/off.                                                         |
-| Press and rotate       | Direct frequency input mode, fine tuning in Seek mode.                |
+| Rotate                 | Tunes according to the search mode, navigates menus, adjusts parameters. |
+| Click                  | Cycles the search mode, activates a menu item, closes popups.          |
+| Double click           | Opens the band list, or steps back one level.                          |
+| Long press (>0.6 sec)  | Opens the menu, or closes whatever is open.                            |
+| Press and rotate       | Adjusts the volume.                                                   |
+
+### Search modes
+
+A click on the main screen cycles the dial between three modes and shows the name of the new one:
+
+* **Manual** - one tuning step per encoder click.
+* **Auto** - every encoder click seeks the next station. Falls back to manual tuning on SSB, where the receiver has no hardware seek.
+* **Memory** - steps through the stations stored in the current band. Skipped while the band has no stored stations.
 
 ### Direct frequency input mode
 
-* Press and rotate the encoder to select the step (digit or "half-digit").
+* Enter **Frequency input** in the menu.
+* Press and rotate the encoder to select the digit.
 * Rotate the encoder to adjust the frequency.
-* Use short press to align frequency to the current step.
-* To exit the mode, click the encoder or wait for a couple of seconds.
+* Click to align the frequency to the selected step and close the entry.
 
 ## Menu
 
-The menu can be invoked by clicking the encoder button and is closed automatically after a couple of seconds.
+Long press the encoder to open the menu, rotate to select a row, click to activate it, and long press again to close it. The menu closes automatically after a few seconds.
 
-* **Mode** - FM (only available on the VHF band); LSB, USB, AM (available on other bands). The receiver doesn't support the NFM mode (on any band, including the CB) due to limitations of the SI4732 chip.
-* **Band** - List of [Bands](#bands-table).
-* **Volume** - Hold the highlighted menu item for half a second to switch the main dial between frequency (default) and volume. The radio confirms and remembers the choice. An inverted **Vol:** label means the dial controls volume. A short press on the main screen selects the other function until you click or it times out. Click the Volume menu item to adjust volume from 0 (silent) to 63 (max). The headphone volume level can be low (compared to the built-in speaker) due to limitation of the initial hardware design. Use short press to mute/unmute.
-* **VFO A/B** - Click to switch between two tuning slots, or short press (>0.5 sec) to copy the active slot into the inactive slot without switching. Both actions return to the main screen. Each slot remembers its frequency (including SSB fine tuning), band, mode, step, and bandwidth. Tuning and memory recall affect only the active slot; other settings and memory slots are shared. Both slots and the active selection are saved after 10 seconds of inactivity. Initially, both slots contain the current tuning position.
+* **Volume** - Adjust volume from 0 (silent) to 63 (max). Hold the button and rotate on the main screen for quick access. Click to mute or unmute. The headphone volume level can be low (compared to the built-in speaker) due to limitation of the initial hardware design.
+* **Memory** - 99 slots to store favorite frequencies. Named slots show their name instead of the frequency and mode in the menu. A matching name also appears below the tuned frequency; a received RDS station name takes priority. Click on an empty slot to store the current frequency, click on a filled slot to erase it, switch between stored slots by rotating the encoder. Edit memory slots using the receiver's **Memory** page over [Wi-Fi](#wi-fi) or via [remote control](remote.md). For older firmware, use the [legacy USB memory editor](memory.md).
 * **Step** - Tuning step (not every step is available on every band and mode).
-* **Seek** - Seek up or down on AM/FM, normal tuning on LSB/USB (hardware seek function is not supported by SI4732 on SSB). Rotate or click the encoder to stop the seek. Use short press to switch between the seek and [schedule](#schedule) modes. Use press and rotate for manual fine tuning.
-* **Scan** - Scan a frequency range and plot the RSSI (S) and SNR (N) graphs (unfortunately, these metrics are almost meaningless in SSB modes due to SI4732 patch limitations). Both graphs are normalized to 0.0 - 1.0 range. While the Scan mode is active, short press the encoder for 0.5 seconds to rescan. To abort a running scan process click or rotate the encoder.
-* **Memory** - 99 slots to store favorite frequencies. Named slots show their name instead of the frequency and mode in the menu. A matching name also appears below the tuned frequency; a received RDS station name takes priority. Short press (>0.5 sec) on an empty slot to store the current frequency, short press to erase a slot, switch between stored slots by rotating the encoder, click to exit the menu. Edit memory slots using the receiver's **Memory** page over [Wi-Fi](#wi-fi) or via [remote control](remote.md). For older firmware, use the [legacy USB memory editor](memory.md).
-* **Squelch** - mute the speaker when the selected RSSI (dBuV) or SNR (dB) level is lower than the defined threshold. The setting is saved separately for each mode (FM, LSB, USB, AM). When Off, short press the encoder button to switch between RSSI and SNR. When enabled, short press turns squelch Off. Unlikely to work in SSB mode.
 * **Bandwidth** - Selects the bandwidth of the channel filter.
 * **AGC/ATTN** - Automatic Gain Control (on/off) or Attenuation level. The attenuator is not applicable to SSB mode.
-* **AVC** - Sets the maximum gain for automatic volume control (not applicable to FM mode). In LSB/USB, short press toggles Hold to disable AVC and hold the current gain. Rotate to resume automatic AVC and adjust the maximum gain. Hold is temporary and clears on band/mode reinitialization or restart; the displayed maximum gain is not a measurement of held gain.
 * **SoftMute** - Sets softmute max attenuation (only applicable to AM/SSB).
+* **AVC** - Sets the maximum gain for automatic volume control (not applicable to FM mode). In LSB/USB, click toggles Hold to disable AVC and hold the current gain. Rotate to resume automatic AVC and adjust the maximum gain. Hold is temporary and clears on band/mode reinitialization or restart; the displayed maximum gain is not a measurement of held gain.
+* **Squelch** - mute the speaker when the selected RSSI (dBuV) or SNR (dB) level is lower than the defined threshold. The setting is saved separately for each mode (FM, LSB, USB, AM). When Off, click the encoder button to switch between RSSI and SNR. When enabled, click turns squelch Off. Unlikely to work in SSB mode.
+* **Mode** - FM (only available on the VHF band); LSB, USB, AM (available on other bands). The receiver doesn't support the NFM mode (on any band, including the CB) due to limitations of the SI4732 chip.
+* **Band** - List of [Bands](#bands-table). Also available with a double click on the main screen.
+* **Auto store** - Scan the whole band, then store every station found in the memory slots of that band and switch the dial to the Memory search mode.
+* **Scan** - Scan a frequency range and plot the RSSI (S) and SNR (N) graphs (unfortunately, these metrics are almost meaningless in SSB modes due to SI4732 patch limitations). Both graphs are normalized to 0.0 - 1.0 range. While the Scan mode is active, rotate the encoder to move the graphs. Click or long press to abort a running scan.
+* **Frequency input** - See [direct frequency input mode](#direct-frequency-input-mode).
+* **VFO A/B** - Click to switch between two tuning slots, or double click to copy the active slot into the inactive slot without switching. Each slot remembers its frequency (including SSB fine tuning), band, mode, step, and bandwidth. Tuning and memory recall affect only the active slot; other settings and memory slots are shared. Both slots and the active selection are saved after 10 seconds of inactivity. Initially, both slots contain the current tuning position.
+* **Screen off** - Turns the display off. Click the encoder to wake the receiver up.
 * **Settings** - Settings submenu.
 
 ## Settings menu
 
+Long press to return to the main screen.
+
 * **Brightness** - Display brightness level (10...255). The minimal one draws about 80mA of the battery power, the default one about 100mA, the max level about 120mA.
-* **Date/Time** - Set the UTC date and time with the encoder. Click to select the next field, or short press to set the clock and close the menu. A timeout closes the menu without changing the clock.
+* **Date/Time** - Set the UTC date and time with the encoder. Click to select the next field, or long press to set the clock and close the menu. A timeout closes the menu without changing the clock.
 * **UTC Offset** - Affects the displayed date and time. Please note that automatic DST transitions are not supported; the offset needs to be adjusted manually.
 * **Sleep Timer** - Automatic sleep interval in seconds (Off - disabled).
 * **Sleep Mode** - Locked - lock the encoder rotation during sleep; Unlocked - allow the selected dial function while the screen is off; CPU Sleep - the maximum power saving mode. With the display being on, default brightness, and Wi-Fi the power consumption is about 170mA, without Wi-Fi 100mA, Locked/Unlocked modes draw about 70mA, CPU sleep mode draws about 40mA.
-* **Off Timer** - Short press the menu entry to shut down immediately into deep sleep, or click to adjust the timer (5–240 minutes, in 5-minute steps). While adjusting, turn the encoder to start or restart the timer; short press to disable it (Off). The remaining time alternates with the date and time in the info panel. The timer works during sleep and restarts on each power-up. After shutdown, cycle the power switch or press reset to restart the receiver. This is not a true power-off state: the receiver still draws some current.
+* **Off Timer** - Click to adjust the timer (5–240 minutes, in 5-minute steps). While adjusting, turn the encoder to start or restart the timer; long press to close. The remaining time alternates with the date and time in the info panel. The timer works during sleep and restarts on each power-up.
 * **Theme** - Color theme.
 * **UI Layout** - Alternative UI layouts. For now there is just one alternative UI with large S-meter and S/N-meter.
 * **Zoom Menu** - Enlarge the selected item and show menu and info panel text in uppercase. Memory slot names keep their original spelling.
@@ -92,6 +104,8 @@ The menu can be invoked by clicking the encoder button and is closed automatical
 * **TCP Port** - TCP control mode: Off (default), [Ad hoc](remote.md#ad-hoc-protocol), [CAT TS-2000](remote.md#kenwood-ts-2000-cat-protocol), or [FM-DX](remote.md#fm-dx-protocol). One client can use the selected [remote control](remote.md#tcp-over-wi-fi) protocol over Wi-Fi on port 60000. Wi-Fi must be enabled separately.
 * **Bluetooth** - Bluetooth LE mode: Off (default), [Ad hoc](remote.md#ad-hoc-protocol), [CAT TS-2000](remote.md#kenwood-ts-2000-cat-protocol), [FM-DX](remote.md#fm-dx-protocol), HID, or Unpair All. Ad hoc, CAT TS-2000, and FM-DX expose the selected [remote control](remote.md) protocol over BLE. HID makes the receiver act as a BLE HID central and connect to supported Bluetooth remotes/keyboards so their buttons can control tuning and menu actions. Unpair All clears all saved Bluetooth bonds and then switches Bluetooth to Off. WARNING: it is not recommended to enable both Bluetooth and Wi-Fi at the same time (the receiver might become unstable).
 * **Wi-Fi** - Wi-Fi mode: Off (default), Access Point, Access Point + Connect, Connect, Sync Only. More details on that below.
+* **Auto Search** - Click to switch between the hardware seek and the [schedule](#schedule) when the dial is in the Auto search mode.
+* **Shutdown** - Turns the receiver off into deep sleep. Cycle the power switch or press reset to restart it. This is not a true power-off state: the receiver still draws some current.
 * **About** - Informational screens (Help, Authors, System).
 
 ## Wi-Fi
@@ -171,7 +185,7 @@ The receiver can download the [EiBi](http://eibispace.de/dx/eibi.txt) shortwave 
 * The schedule only needs to be downloaded once via [Wi-Fi](#wi-fi). It will be stored in the receiver's flash memory so it doesn't need to be fetched every time the device powers on.
 * To display scheduled stations correctly, the receiver’s clock must be set. You can set the UTC date/time from the Settings menu or the configuration web page, or configure a Wi-Fi internet connection and use Sync Only mode for NTP synchronization. The UTC offset setting doesn’t affect the schedule. A less reliable alternative is to use RDS CT, but this requires finding a station that broadcasts UTC time (not local time).
 * Once set up, the receiver will display station names currently broadcasting on specific frequencies (only scheduled times are considered; days of the week are ignored for now).
-* You can quickly jump between stations using the Seek mode (marked by a clock icon). To switch between modes, short press the encoder while in Seek mode.
+* You can quickly jump between stations using the Auto search mode (marked by a clock icon). To switch between the hardware seek and the schedule, click the **Auto Search** row in the Settings menu.
 
 ## Reset
 

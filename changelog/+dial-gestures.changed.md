@@ -1,0 +1,1 @@
+The encoder now follows the single-dial layout used by similar receivers: a click cycles the dial between manual tuning, automatic search and the stations stored in the current band; a double click opens the band list; a long press opens the menu and closes it again. Screen off moved to the menu, and shutting down moved from the off timer entry to its own Settings row.

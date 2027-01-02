@@ -184,8 +184,12 @@ bool bleLoop(uint8_t bleMode)
     hidPushAndRotate = true;
   if(input.rotation)
     return handleRotation(input.rotation, input.rotation, input.isPressed);
-  if(input.wasClicked || input.wasShortPressed)
-    return handleClick(input.wasShortPressed);
+  if(input.isLongPressed)
+    return handleLongPress();
+  if(input.wasDoubleClicked)
+    return handleDoubleClick();
+  if(input.wasClicked)
+    return handleClick();
   return false;
 }
 

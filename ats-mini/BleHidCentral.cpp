@@ -178,7 +178,7 @@ bool BleHidCentral::tryMatchVol20(
 
 BleHidState BleHidCentral::update()
 {
-  if (!pendingState.rotation && !pendingState.wasClicked && !pendingState.wasShortPressed &&
+  if (!pendingState.rotation && !pendingState.wasClicked && !pendingState.wasDoubleClicked &&
       playPauseClickDeadline && (int32_t)(millis() - playPauseClickDeadline) >= 0)
   {
     pendingState.wasClicked = true;
@@ -445,7 +445,7 @@ void BleHidCentral::handleInputReport(BLERemoteCharacteristic* characteristic, c
     else if (heldMs >= keyboardLongPressMs)
     {
       playPausePressedAt = 0;
-      pendingState.wasShortPressed = true;
+      pendingState.isLongPressed = true;
       playPauseClickDeadline = 0;
     }
     else if (heldMs >= keyboardPressMinMs)
@@ -457,7 +457,8 @@ void BleHidCentral::handleInputReport(BLERemoteCharacteristic* characteristic, c
     else if (supportsDoubleClick_ && playPauseClickDeadline && (int32_t)(now - playPauseClickDeadline) < 0)
     {
       playPausePressedAt = 0;
-      pendingState.wasShortPressed = true;
+      pendingState.wasClicked = false;
+      pendingState.wasDoubleClicked = true;
       playPauseClickDeadline = 0;
     }
     else if (supportsDoubleClick_)

@@ -151,8 +151,8 @@ static bool remoteExecuteCommand(Stream& stream, AdhocState& state, const AdhocC
   {
     case Id::RotateCw:   return handleRotation(1, 1);
     case Id::RotateCcw:  return handleRotation(-1, -1);
-    case Id::Click:      return handleClick(false);
-    case Id::ShortPress: return handleClick(true);
+    case Id::Click:      return handleClick();
+    case Id::ShortPress: return handleLongPress();
     case Id::BandUp:      doBand(1); break;
     case Id::BandDown:    doBand(-1); break;
     case Id::ModeUp:      doMode(1); break;

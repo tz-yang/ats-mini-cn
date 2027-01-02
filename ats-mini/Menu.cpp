@@ -106,38 +106,43 @@ static int findBand(uint32_t freq, uint8_t mode, int preferredBand, int8_t prefe
 // Main Menu
 //
 
-#define MENU_MODE         0
-#define MENU_BAND         1
-#define MENU_VOLUME       2
-#define MENU_VFO          3
-#define MENU_STEP         4
-#define MENU_SEEK         5
-#define MENU_SCAN         6
-#define MENU_MEMORY       7
-#define MENU_SQUELCH      8
-#define MENU_BW           9
-#define MENU_AGC_ATT     10
-#define MENU_AVC         11
-#define MENU_SOFTMUTE    12
-#define MENU_SETTINGS    13
+// Ordered by how often an item is used, the way a single-dial radio should be
+#define MENU_VOLUME       0
+#define MENU_MEMORY       1
+#define MENU_STEP         2
+#define MENU_BW           3
+#define MENU_AGC_ATT      4
+#define MENU_SOFTMUTE     5
+#define MENU_AVC          6
+#define MENU_SQUELCH      7
+#define MENU_MODE         8
+#define MENU_BAND         9
+#define MENU_AUTOSTORE    10
+#define MENU_SCAN         11
+#define MENU_FREQ         12
+#define MENU_VFO          13
+#define MENU_SCREENOFF    14
+#define MENU_SETTINGS     15
 
 int8_t menuIdx = MENU_VOLUME;
 
 static const char *menu[] =
 {
-  "模式",
-  "频段",
   "音量",
-  "VFO A/B",
+  "电台",
   "步进",
-  "自动搜索",
-  "扫描",
-  "记忆",
-  "静噪",
   "带宽",
   "AGC/衰减",
-  "AVC",
   "软静音",
+  "AVC",
+  "静噪",
+  "模式",
+  "波段",
+  "自动搜台",
+  "扫描",
+  "频率输入",
+  "VFO A/B",
+  "关屏",
   "设置",
 };
 
@@ -169,7 +174,9 @@ static const char *menu[] =
 #define MENU_TCPMODE      21
 #define MENU_BLEMODE      22
 #define MENU_WIFIMODE     23
-#define MENU_ABOUT        24
+#define MENU_SEEK         24
+#define MENU_SHUTDOWN     25
+#define MENU_ABOUT        26
 
 
 static uint8_t updateFwIdx = 0;
@@ -203,6 +210,8 @@ static const char *settings[] =
   "TCP端口",
   "蓝牙",
   "Wi-Fi",
+  "自动搜索",
+  "关机",
   "关于",
 };
 
@@ -763,14 +772,14 @@ static void doDateTime(int16_t enc)
     dateTimeDay = min(dateTimeDay, dateTimeDaysInMonth(dateTimeYear, dateTimeMonth));
 }
 
-static void clickDateTime(bool shortPress)
+static void dateTimeNextField()
 {
-  if(!shortPress)
-  {
-    dateTimeField = (dateTimeField + 1) % DATETIME_FIELD_COUNT;
-    return;
-  }
+  dateTimeField = (dateTimeField + 1) % DATETIME_FIELD_COUNT;
+}
 
+// Commit the edited date and time, then leave the popup.
+static void dateTimeApply()
+{
   uint32_t epoch;
   if(clockUTCDateTimeToEpoch(dateTimeYear, dateTimeMonth, dateTimeDay,
                             dateTimeHour, dateTimeMinute, dateTimeSecond, &epoch))
@@ -795,57 +804,29 @@ void doVolume(int16_t enc)
   if(enc) prefsRequestSave(SAVE_SETTINGS);
 }
 
-static void clickVolumeMenu(bool shortPress)
+static void clickVolume()
 {
-  if(shortPress)
-  {
-    dialVolume = !dialVolume;
-    prefsRequestSave(SAVE_SETTINGS);
-    statusShow(dialVolume ? "音量模式" : "频率模式");
-  }
-  else currentCmd = CMD_VOLUME;
+  muteOn(MUTE_MAIN, !muteOn(MUTE_MAIN));
 }
 
-static void clickVolume(bool shortPress)
+static void clickSquelch()
 {
-  if(shortPress) muteOn(MUTE_MAIN, !muteOn(MUTE_MAIN)); else currentCmd = CMD_NONE;
-}
-
-static void clickSquelch(bool shortPress)
-{
-  if(shortPress)
-  {
-    if(currentSquelch[currentMode] & 0x7f)
-      currentSquelch[currentMode] &= 0x80;
-    else
-      currentSquelch[currentMode] ^= 0x80;
-    prefsRequestSave(SAVE_SETTINGS);
-  }
+  if(currentSquelch[currentMode] & 0x7f)
+    currentSquelch[currentMode] &= 0x80;
   else
-  {
-    currentCmd = CMD_NONE;
-  }
+    currentSquelch[currentMode] ^= 0x80;
+  prefsRequestSave(SAVE_SETTINGS);
 }
 
-static void clickSeek(bool shortPress)
+static void clickSeek()
 {
-  if(shortPress) seekMode(true); else currentCmd = CMD_NONE;
+  seekMode(true);
 }
 
-static void clickScan(bool shortPress)
+static void clickScan()
 {
-  if(shortPress)
-  {
-    showScanMessage();
-    scanRun(currentFrequency, currentMode == FM ? 100000 : 10000);
-  }
-  else
-  {
-    // Long press: autostore current band
-    int stored = autostoreBand(bandIdx);
-    (void)stored;  // result already shown on screen
-    currentCmd = CMD_NONE;
-  }
+  showScanMessage();
+  scanRun(currentFrequency, currentMode == FM ? 100000 : 10000);
 }
 
 static void doTheme(int16_t enc)
@@ -884,14 +865,13 @@ void doAvc(int16_t enc)
   if(enc) prefsRequestSave(SAVE_SETTINGS);
 }
 
-static void clickAvc(bool shortPress)
+static void clickAvc()
 {
-  if(shortPress && isSSB())
+  if(isSSB())
   {
     ssbAvcHold = !ssbAvcHold;
     rx.setSSBAutomaticVolumeControl(!ssbAvcHold);
   }
-  else currentCmd = CMD_NONE;
 }
 
 void doFmRegion(int16_t enc)
@@ -1026,7 +1006,7 @@ static void doWiFiMode(int16_t enc)
   prefsRequestSave(SAVE_SETTINGS);
 }
 
-static void clickBleMode(uint8_t mode, bool shortPress)
+static void clickBleMode(uint8_t mode)
 {
   currentCmd = CMD_NONE;
   bleModeIdx = mode;
@@ -1034,7 +1014,7 @@ static void clickBleMode(uint8_t mode, bool shortPress)
   bleInit(mode);
 }
 
-static void clickWiFiMode(uint8_t mode, bool shortPress)
+static void clickWiFiMode(uint8_t mode)
 {
   currentCmd = CMD_NONE;
   netInit(mode);
@@ -1110,11 +1090,62 @@ bool tuneToMemory(const Memory *memory)
   return(true);
 }
 
+//
+// Main-screen dial mode
+//
+
+uint8_t searchMode = SEARCH_MANUAL;
+
+const char *searchModeDesc()
+{
+  static const char *const desc[] = { "手动搜索", "自动搜索", "电台列表" };
+  return(desc[searchMode < ITEM_COUNT(desc) ? searchMode : 0]);
+}
+
+static bool bandHasMemories()
+{
+  const Band *band = getCurrentBand();
+  for(int i = 0; i < getTotalMemories(); i++)
+  {
+    Memory memory = getMemory(i);
+    if(memory.freq && isMemoryInBand(band, &memory)) return(true);
+  }
+  return(false);
+}
+
+bool memoryListAvailable() { return(bandHasMemories()); }
+
+bool doMemoryStep(int16_t enc)
+{
+  if(!enc) return(false);
+
+  if(!bandHasMemories())
+  {
+    statusShow("无列表");
+    return(true);
+  }
+
+  const int total = getTotalMemories();
+  const int direction = enc > 0 ? 1 : total - 1;
+  int slot = memoryIdx;
+  for(int i = 0; i < total; i++)
+  {
+    slot = (slot + direction) % total;
+    Memory memory = getMemory(slot);
+    if(memory.freq && isMemoryInBand(getCurrentBand(), &memory))
+    {
+      memoryIdx = slot;
+      tuneToMemory(&memory);
+      return(true);
+    }
+  }
+  return(false);
+}
+
 // The active VFO follows live tuning; capture it before saving or switching.
 VfoState vfos[2] = {};
 uint8_t vfoIdx = 0;
 bool vfoInitialized = false;
-
 VfoState captureVfo()
 {
   const Band *band = getCurrentBand();
@@ -1246,12 +1277,6 @@ void copyVfo()
   prefsRequestSave(SAVE_SETTINGS | SAVE_BANDS);
 }
 
-static void clickVfo(bool shortPress)
-{
-  if(shortPress) copyVfo();
-  else selectVfo(vfoIdx ^ 1);
-}
-
 static void doMemory(int16_t enc)
 {
   memoryIdx = wrap_range(memoryIdx, enc, 0, getTotalMemories() - 1);
@@ -1259,23 +1284,17 @@ static void doMemory(int16_t enc)
   if(!tuneToMemory(&memory)) tuneToMemory(&newMemory);
 }
 
-static void clickMemory(uint8_t idx, bool shortPress)
+// Store the new memory in an empty slot, or clear the slot that is selected.
+static void clickMemory(uint8_t idx)
 {
   // Must have a valid index
   if(idx>=getTotalMemories()) return;
 
-  if(shortPress)
-  {
-    // If clicking on an empty memory slot, save to it
-    Memory memory = getMemory(idx);
-    if(!memory.freq) memory = newMemory;
-    // Otherwise, delete memory slot contents
-    else memory.freq = 0;
-    setMemory(idx, memory);
-    prefsRequestSave(SAVE_MEMORIES);
-  }
-  // On a click, do nothing, slot already activated in doMemory()
-  else currentCmd = CMD_NONE;
+  Memory memory = getMemory(idx);
+  if(!memory.freq) memory = newMemory;
+  else memory.freq = 0;
+  setMemory(idx, memory);
+  prefsRequestSave(SAVE_MEMORIES);
 }
 
 void doStep(int16_t enc)
@@ -1385,23 +1404,23 @@ static void doMenu(int16_t enc)
   menuIdx = wrap_range(menuIdx, enc, 0, LAST_ITEM(menu));
 }
 
-static void clickMenu(int cmd, bool shortPress)
+static void clickMenu(int cmd)
 {
   // No command yet
   currentCmd = CMD_NONE;
 
   switch(cmd)
   {
-    case MENU_STEP:     currentCmd = CMD_STEP;      break;
-    case MENU_SEEK:     currentCmd = CMD_SEEK;      break;
-    case MENU_MODE:     currentCmd = CMD_MODE;      break;
-    case MENU_BW:       currentCmd = CMD_BANDWIDTH; break;
-    case MENU_AGC_ATT:  currentCmd = CMD_AGC;       break;
-    case MENU_BAND:     currentCmd = CMD_BAND;      break;
-    case MENU_SETTINGS: currentCmd = CMD_SETTINGS;  break;
-    case MENU_SQUELCH:  currentCmd = CMD_SQUELCH;   break;
-    case MENU_VOLUME:   clickVolumeMenu(shortPress);break;
-    case MENU_VFO:      clickVfo(shortPress);       break;
+    case MENU_VOLUME:   currentCmd = CMD_VOLUME;     break;
+    case MENU_STEP:     currentCmd = CMD_STEP;       break;
+    case MENU_MODE:     currentCmd = CMD_MODE;       break;
+    case MENU_BW:       currentCmd = CMD_BANDWIDTH;  break;
+    case MENU_AGC_ATT:  currentCmd = CMD_AGC;        break;
+    case MENU_BAND:     currentCmd = CMD_BAND;       break;
+    case MENU_SETTINGS: currentCmd = CMD_SETTINGS;   break;
+    case MENU_SQUELCH:  currentCmd = CMD_SQUELCH;    break;
+    case MENU_VFO:      selectVfo(vfoIdx ^ 1);       break;
+    case MENU_SCREENOFF: sleepOn(true);              break;
 
     case MENU_MEMORY:
       currentCmd = CMD_MEMORY;
@@ -1421,18 +1440,18 @@ static void clickMenu(int cmd, bool shortPress)
       if(currentMode!=FM) currentCmd = CMD_AVC;
       break;
 
+    case MENU_AUTOSTORE:
+      autostoreBand(bandIdx);
+      break;
+
     case MENU_SCAN:
-      // Short press runs a band scan around the current frequency.
-      // Long press scans the whole band and stores the stations it finds.
-      if(shortPress)
-      {
-        currentCmd = CMD_SCAN;
-        clickScan(true);
-      }
-      else
-      {
-        clickScan(false);
-      }
+      currentCmd = CMD_SCAN;
+      clickScan();
+      break;
+
+    case MENU_FREQ:
+      currentCmd = CMD_FREQ;
+      resetFreqInputPos();
       break;
   }
 }
@@ -1442,7 +1461,7 @@ static void doSettings(int16_t enc)
   settingsIdx = wrap_range(settingsIdx, enc, 0, LAST_ITEM(settings));
 }
 
-static void clickSettings(int cmd, bool shortPress)
+static void clickSettings(int cmd)
 {
   // No command yet
   currentCmd = CMD_NONE;
@@ -1463,10 +1482,8 @@ static void clickSettings(int cmd, bool shortPress)
     case MENU_ZOOM:       currentCmd = CMD_ZOOM;       break;
     case MENU_ENC_ACCEL:  currentCmd = CMD_ENC_ACCEL;  break;
     case MENU_SCROLL:     currentCmd = CMD_SCROLL;     break;
-    case MENU_OFFTIMER:
-      if(shortPress) receiverShutdown();
-      else currentCmd = CMD_OFFTIMER;
-      break;
+    case MENU_OFFTIMER:   currentCmd = CMD_OFFTIMER;   break;
+    case MENU_SEEK:       currentCmd = CMD_SEEK;       break;
     case MENU_SLEEP:      currentCmd = CMD_SLEEP;      break;
     case MENU_SLEEPMODE:  currentCmd = CMD_SLEEPMODE;  break;
     case MENU_UTCOFFSET:  currentCmd = CMD_UTCOFFSET;  break;
@@ -1490,6 +1507,10 @@ static void clickSettings(int cmd, bool shortPress)
 
     case MENU_LOADEIBI:
       eibiLoadSchedule();
+      break;
+
+    case MENU_SHUTDOWN:
+      receiverShutdown();
       break;
   }
 }
@@ -1545,37 +1566,47 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
   return(true);
 }
 
-bool clickHandler(uint16_t cmd, bool shortPress)
+// A single click activates the current popup; the caller decides when it closes.
+bool clickHandler(uint16_t cmd)
 {
   switch(cmd)
   {
-    case CMD_MENU:     clickMenu(menuIdx, shortPress);break;
-    case CMD_SETTINGS: clickSettings(settingsIdx, shortPress);break;
+    case CMD_MENU:     clickMenu(menuIdx);break;
+    case CMD_SETTINGS: clickSettings(settingsIdx);break;
     case CMD_UPDATEFW: otaRequestLatest(updateFwIdx == 1);break;
-    case CMD_MEMORY:   clickMemory(memoryIdx, shortPress);break;
-    case CMD_BLEMODE:  clickBleMode(bleModeMenuIdx, shortPress);break;
-    case CMD_WIFIMODE: clickWiFiMode(wifiModeIdx, shortPress);break;
-    case CMD_OFFTIMER:
-      if(shortPress)
-      {
-        offTimerMinutes = 0;
-        offTimerRestart();
-        prefsRequestSave(SAVE_SETTINGS);
-      }
-      else currentCmd = CMD_NONE;
-      break;
-    case CMD_VOLUME:   clickVolume(shortPress);break;
-    case CMD_AVC:      clickAvc(shortPress);break;
-    case CMD_SQUELCH:  clickSquelch(shortPress);break;
-    case CMD_SEEK:     clickSeek(shortPress);break;
-    case CMD_SCAN:     clickScan(shortPress);break;
-    case CMD_FREQ:     return(clickFreq(shortPress));
-    case CMD_DATETIME: clickDateTime(shortPress);break;
+    case CMD_MEMORY:   clickMemory(memoryIdx);break;
+    case CMD_BLEMODE:  clickBleMode(bleModeMenuIdx);break;
+    case CMD_WIFIMODE: clickWiFiMode(wifiModeIdx);break;
+    case CMD_VOLUME:   clickVolume();break;
+    case CMD_AVC:      clickAvc();break;
+    case CMD_SQUELCH:  clickSquelch();break;
+    case CMD_SEEK:     clickSeek();break;
+    case CMD_SCAN:     clickScan();break;
+    case CMD_FREQ:     return(clickFreq());
+    case CMD_DATETIME: dateTimeNextField();break;
     default:           return(false);
   }
 
   // Encoder input handled
   return(true);
+}
+
+// Double click on a menu row runs its secondary action.
+bool clickMenuSecondary()
+{
+  if(currentCmd == CMD_MENU && menuIdx == MENU_VFO)
+  {
+    copyVfo();
+    return(true);
+  }
+  return(false);
+}
+
+// A long press closes the current popup, committing an edited date/time first.
+void closePopup()
+{
+  if(currentCmd == CMD_DATETIME) dateTimeApply();
+  else currentCmd = CMD_NONE;
 }
 
 //
@@ -1736,7 +1767,7 @@ static void drawStep(int x, int y)
 static void drawSeek(int x, int y)
 {
   const int cx = x + MENU_WIDTH / 2;
-  drawCommon(menu[MENU_SEEK], x, y);
+  drawCommon(settings[MENU_SEEK], x, y);
   spr.fillArc(cx, 66+y, 30, 27, 135, 270, TH.menu_param);
   spr.fillTriangle(cx - 5, 66+y-32, cx + 5, 66+y-27, cx - 5, 66+y-22, TH.menu_param);
   spr.fillArc(cx, 66+y, 30, 27, 315, 450, TH.menu_param);
@@ -2268,7 +2299,6 @@ static void drawInfo(int x, int y)
     drawMenuText(text, valueX, 64+y+(-1*16), FONT_SMALL);
   }
 
-  if(currentCmd == CMD_NONE && dialVolume) spr.setTextColor(TH.box_bg, TH.box_text);
   drawMenuText("音量:", labelX, 64+y+(0*16), FONT_SMALL);
   if(muteOn(MUTE_MAIN) || muteOn(MUTE_SQUELCH))
   {

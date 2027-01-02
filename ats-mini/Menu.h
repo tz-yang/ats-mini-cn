@@ -12,7 +12,6 @@
 // Commands
 #define CMD_NONE       0x0000
 #define CMD_FREQ       0x0100
-#define CMD_TUNE       0x0200 // Temporary main-screen tuning shortcut
 #define CMD_BAND       0x1000 //-MENU MODE starts here
 #define CMD_VOLUME     0x1100 // |
 #define CMD_AGC        0x1200 // |
@@ -60,6 +59,11 @@
 // Seek modes
 #define SEEK_DEFAULT  0
 #define SEEK_SCHEDULE 1
+
+// Main-screen dial modes, cycled with a single click
+#define SEARCH_MANUAL 0
+#define SEARCH_AUTO   1
+#define SEARCH_MEMORY 2
 
 //
 // Data Types
@@ -134,7 +138,17 @@ uint8_t seekMode(bool toggle = false);
 void drawSideBar(uint16_t cmd, int x, int y);
 bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca);
 void doSelectDigit(int16_t enc);
-bool clickHandler(uint16_t cmd, bool shortPress);
+bool clickHandler(uint16_t cmd);
+// Long press: leave the current popup, committing an edited date/time first.
+void closePopup();
+// Step through the memories of the current band; false when it has none.
+bool doMemoryStep(int16_t enc);
+bool memoryListAvailable();
+// Double click on a menu row runs its secondary action.
+bool clickMenuSecondary();
+// Short description of a SEARCH_* mode, for the status and the main screen.
+const char *searchModeDesc();
+extern uint8_t searchMode;
 void selectBand(uint8_t idx, bool drawLoadingPatch = true);
 void applyFmStereo();
 int getTotalBands();
