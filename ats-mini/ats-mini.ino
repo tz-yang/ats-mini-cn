@@ -750,9 +750,10 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
   }
   else
   {
-    // A plain rotation on the play screen is the volume control
+    // A plain rotation on the play screen is the volume control: scrolling the
+    // dial up turns the volume up, which is the opposite of the tuning direction.
     currentCmd = CMD_VOLUME;
-    doVolume(accelerated);
+    doVolume(-accelerated);
     changed = true;
   }
   elapsedSleep = elapsedCommand = millis();
