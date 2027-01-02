@@ -1694,26 +1694,17 @@ static void drawCommon(const char *title, int x, int y, bool cursor = false)
   spr.drawLine(x, 19+y, x+MENU_WIDTH-1, 19+y, TH.menu_border);
 
   spr.setFont(FONT_DEFAULT);
-  if(cursor)
-  {
-    spr.fillRoundRect(x+1, 24+y+(2*16), MENU_WIDTH-2, 16, 2, TH.menu_hl_bg);
-    spr.setTextColor(TH.menu_hl_text);
-  }
-  else
-  {
-    spr.setTextColor(TH.menu_item);
-  }
+  // Outline the selected row instead of filling it: a filled bar fights with the
+  // text color in several themes and makes the labels hard to read.
+  if(cursor) spr.drawRoundRect(x+1, 24+y+(2*16), MENU_WIDTH-2, 16, 2, TH.menu_hl_text);
+  spr.setTextColor(TH.menu_item);
 }
 
 // Row zero is the highlighted item at the center of the list.
 static void drawMenuRow(const char *text, int x, int y, int row, const lgfx::IFont *font = FONT_SMALL)
 {
-  if(row == 0)
-  {
-    drawZoomedMenu(text);
-    spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
-  }
-  else spr.setTextColor(TH.menu_item);
+  if(row == 0) drawZoomedMenu(text);
+  spr.setTextColor(TH.menu_item);
 
   spr.setTextDatum(MC_DATUM);
   drawTextMixed(text, x + MENU_WIDTH / 2, y + 64 + row * 16, font);
