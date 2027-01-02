@@ -142,7 +142,7 @@ The `Status` page shows the network addresses, firmware version, date/time, band
 
 #### Remote page
 
-The `Remote` page turns a phone into a remote control for the receiver. It shows the station name, frequency, band, mode and volume, and refreshes them while the page is open. The buttons tune the receiver, step through the stations, switch bands and modes, pick the search mode, enter a frequency in MHz or kHz, change the volume, and set the sleep timer. They do the same as the dial and the button on the receiver, so they are ignored while a menu is open on the receiver. Click `Download screenshot` to save an image of the receiver's display.
+The `Remote` page turns a phone into a remote control for the receiver. It shows the station name, frequency, band, mode and volume, and refreshes them while the page is open. The buttons tune the receiver, step through the stations, switch bands and modes, pick the search mode, enter a frequency in MHz or kHz, change the volume, and set the sleep timer. They do the same as the dial and the button on the receiver, so they are ignored while a menu is open on the receiver. `Scan Band` searches the current FM or AM band and lists the stations it finds with their signal strength; tapping a station tunes to it. Click `Download screenshot` to save an image of the receiver's display.
 
 #### Memory page
 

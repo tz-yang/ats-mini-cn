@@ -344,6 +344,31 @@ float scanGetRSSI(uint32_t freq);
 float scanGetSNR(uint32_t freq);
 int autostoreBand(int bandIdx);
 
+// Band station scan for the remote control page. It advances one hardware seek
+// per tick so that the receiver stays responsive between stations.
+#define SCAN_LIST_MAX 24
+
+struct ScanStation
+{
+  uint32_t freq;  // Hz
+  uint8_t rssi;   // Receiver RSSI
+};
+
+// Main task only. False when the current mode has no hardware seek (SSB).
+bool scanListStart();
+// Main task only. Cancel the scan and restore the original tuning.
+void scanListStop();
+// Main task only. Perform one step of a running scan; true means redraw.
+bool scanListTick();
+bool scanListRunning();
+// 0 - idle, 1 - running, 2 - done.
+uint8_t scanListPhase();
+int scanListCount();
+// Null when the index is out of range.
+const ScanStation *scanListStation(int index);
+// Frequency of the station found last, in Hz; zero before the first one.
+uint32_t scanListProgress();
+
 // Station.c
 const char *getStationName();
 const char *getRadioText();

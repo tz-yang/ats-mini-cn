@@ -49,7 +49,8 @@ enum RemoteActionType : uint8_t
   REMOTE_FREQUENCY,
   REMOTE_VOLUME,
   REMOTE_VOLUME_SET,
-  REMOTE_SLEEP
+  REMOTE_SLEEP,
+  REMOTE_SCAN
 };
 
 struct RemoteAction
@@ -83,6 +84,7 @@ static const String webWiFiPage();
 static const String webRemotePage();
 static void webRemoteAction(AsyncWebServerRequest *request);
 static void webSendStatus(AsyncWebServerRequest *request);
+static void webSendScan(AsyncWebServerRequest *request);
 static bool webApplyRemoteAction(const RemoteAction &action);
 
 // Apply Config settings on the main task, alongside receiver controls.
@@ -296,6 +298,9 @@ bool webTick()
   RemoteAction action;
   while(remoteActions.pop(action))
     redraw |= webApplyRemoteAction(action);
+
+  // A band scan advances by one station per loop pass.
+  redraw |= scanListTick();
   return redraw;
 }
 
@@ -304,6 +309,9 @@ bool webTick()
 static bool webApplyRemoteAction(const RemoteAction &action)
 {
   if(currentCmd != CMD_NONE) return false;
+
+  // Any other request takes over the receiver and ends a running scan.
+  if(action.type != REMOTE_SCAN) scanListStop();
 
   // A remote action counts as user activity, so it also wakes the display.
   if(sleepOn()) sleepOn(false);
@@ -368,6 +376,10 @@ static bool webApplyRemoteAction(const RemoteAction &action)
       currentSleep = (uint16_t)action.value;
       prefsRequestSave(SAVE_SETTINGS);
       break;
+
+    case REMOTE_SCAN:
+      if(!scanListStart()) return false;
+      break;
   }
 
   return true;
@@ -419,6 +431,9 @@ void webInit()
 
   // Live receiver state for the remote page, refreshed while it is open.
   server.on("/status.json", HTTP_GET, webSendStatus);
+
+  // Band scan started from the remote page.
+  server.on("/scan.json", HTTP_GET, webSendScan);
 
   // Nearby networks for the setup page: an optional start request, then polls.
   server.on("/wifiscan", HTTP_GET, [] (AsyncWebServerRequest *request) {
@@ -992,6 +1007,47 @@ static void webSendStatus(AsyncWebServerRequest *request)
   request->send(response);
 }
 
+// State and results of the band scan started from the remote page.
+static const String webScanStatus()
+{
+  const uint8_t phase = scanListPhase();
+  const char *state = phase == 1? "running" : phase == 2? "done" : "idle";
+  const int count = scanListCount();
+
+  String out;
+  out.reserve(160 + count * 32);
+  out += "{\"state\":";
+  webAppendJSONText(out, state);
+  out += ",\"hz\":";
+  out += String((unsigned long)scanListProgress());
+  out += ",\"fm\":";
+  out += (currentMode == FM)? "true" : "false";
+  out += ",\"band\":";
+  webAppendJSONText(out, getCurrentBand()? getCurrentBand()->bandName : "");
+  out += ",\"stations\":[";
+  for(int i = 0; i < count; i++)
+  {
+    const ScanStation *station = scanListStation(i);
+    if(!station) break;
+    if(i) out += ',';
+    out += "{\"hz\":";
+    out += String((unsigned long)station->freq);
+    out += ",\"rssi\":";
+    out += String((int)station->rssi);
+    out += '}';
+  }
+  out += "]}";
+  return out;
+}
+
+static void webSendScan(AsyncWebServerRequest *request)
+{
+  if(!webIsAuthenticated(request)) return request->requestAuthentication();
+  AsyncWebServerResponse *response = request->beginResponse(200, "application/json", webScanStatus());
+  response->addHeader("Cache-Control", "no-store");
+  request->send(response);
+}
+
 // Accept only a canonical signed integer, so a typo cannot be silently clamped.
 static bool webRemoteNumber(AsyncWebServerRequest *request, int32_t *value)
 {
@@ -1052,6 +1108,7 @@ static void webRemoteAction(AsyncWebServerRequest *request)
     if(value < 0 || value > 255) return request->send(400, "text/plain", "Invalid sleep timer.");
     action = {REMOTE_SLEEP, value};
   }
+  else if(name == "scan") action = {REMOTE_SCAN, 0};
   else return request->send(400, "text/plain", "Unknown action.");
 
   if(!remoteActions.push(action)) return request->send(503, "text/plain", "The receiver is busy.");

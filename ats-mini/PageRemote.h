@@ -24,6 +24,8 @@ static const char pageRemote[] PROGMEM = R"HTML(<STYLE>
   .RC .INLINE { display: flex; gap: 0.5em; }
   .RC .INLINE SELECT { max-width: 6.5em; }
   .RC #hint { text-align: center; min-height: 1.3em; color: #886; font-size: 0.85em; }
+  .RC #stations { margin-top: 0.5em; font-size: 0.9em; color: #556; }
+  .RC #stations A { display: flex; justify-content: space-between; padding: 0.55em 0.25em; border-top: 1px solid #DCE7FF; color: #223; text-decoration: none; }
 </STYLE>
 <H1>{{title}}</H1>
 {{{navigation}}}
@@ -58,6 +60,12 @@ static const char pageRemote[] PROGMEM = R"HTML(<STYLE>
       <BUTTON TYPE="BUTTON" DATA-SEARCH="1">自动</BUTTON>
       <BUTTON TYPE="BUTTON" DATA-SEARCH="2">电台列表</BUTTON>
     </DIV>
+  </DIV>
+
+  <DIV CLASS="CARD">
+    <DIV CLASS="CAPTION">扫台 <SPAN ID="scanstate"></SPAN></DIV>
+    <DIV CLASS="ROW"><BUTTON TYPE="BUTTON" ID="scanbutton">扫描当前波段</BUTTON></DIV>
+    <DIV ID="stations">尚未扫描。</DIV>
   </DIV>
 
   <DIV CLASS="CARD">
@@ -98,6 +106,8 @@ const el = id => document.getElementById(id);
 const searchRow = el('searchrow');
 let errorUntil = 0;
 let dragging = false;
+let scanTimer = 0;
+let ssb = false; // The receiver only seeks in FM and AM.
 
 function hint(text) { el('hint').textContent = text; }
 
@@ -113,6 +123,8 @@ function render(data) {
   el('volumetext').textContent = data.volume;
   if(!dragging) el('volumerange').value = data.volume;
   el('mode').disabled = data.fm;
+  ssb = data.mode === 'LSB' || data.mode === 'USB';
+  if(ssb) el('scanbutton').disabled = true;
   el('sleep').value = String(data.sleep);
   for(const button of searchRow.children) {
     button.setAttribute('aria-pressed', String(button.dataset.search === String(data.searchIndex)));
@@ -148,6 +160,48 @@ function tuneToTarget() {
   send('frequency', hz);
 }
 
+function formatHz(hz, fm) {
+  return fm ? (hz / 1000000).toFixed(2) + ' MHz' : Math.round(hz / 1000) + ' kHz';
+}
+
+function scanRender(data) {
+  const box = el('stations');
+  if(data.state === 'running') {
+    el('scanbutton').disabled = true;
+    el('scanstate').textContent = data.hz ? '扫描中 · ' + formatHz(data.hz, data.fm) : '扫描中…';
+    return;
+  }
+  el('scanbutton').disabled = ssb;
+  if(data.state === 'idle') {
+    el('scanstate').textContent = '';
+    return;
+  }
+  el('scanstate').textContent = data.stations.length ? '共 ' + data.stations.length + ' 个' : '未找到电台';
+  box.textContent = '';
+  if(!data.stations.length) box.textContent = '这个波段没有找到电台。';
+  for(const station of data.stations) {
+    const link = document.createElement('A');
+    link.href = '#';
+    const name = document.createElement('SPAN');
+    name.textContent = formatHz(station.hz, data.fm);
+    const level = document.createElement('SPAN');
+    level.textContent = station.rssi + ' dBuV';
+    link.appendChild(name);
+    link.appendChild(level);
+    // Clicking a result tunes to it, like selecting a station from the dial list.
+    link.onclick = event => { event.preventDefault(); send('frequency', station.hz); };
+    box.appendChild(link);
+  }
+}
+
+function scanRefresh() {
+  clearTimeout(scanTimer);
+  fetch('/scan.json', {cache: 'no-store'}).then(response => response.json()).then(data => {
+    scanRender(data);
+    if(data.state === 'running') scanTimer = setTimeout(scanRefresh, 1000);
+  }).catch(() => {});
+}
+
 el('prev').onclick = () => send('station', -1);
 el('next').onclick = () => send('station', 1);
 el('tunedown').onclick = () => send('tune', -1);
@@ -158,6 +212,12 @@ el('mode').onclick = () => send('mode', 1);
 el('volumedown').onclick = () => send('volume', -1);
 el('volumeup').onclick = () => send('volume', 1);
 el('tune').onclick = tuneToTarget;
+el('scanbutton').onclick = () => {
+  el('scanstate').textContent = '扫描中…';
+  el('scanbutton').disabled = true;
+  send('scan', 1);
+  scanTimer = setTimeout(scanRefresh, 600);
+};
 el('sleep').onchange = () => send('sleep', el('sleep').value);
 el('volumerange').onchange = () => send('volumeset', el('volumerange').value);
 el('volumerange').onpointerdown = () => dragging = true;
@@ -167,6 +227,7 @@ for(const button of searchRow.children) {
 }
 
 refresh();
+scanRefresh();
 setInterval(() => { if(!document.hidden) refresh(); }, 2000);
 </SCRIPT>
 )HTML";

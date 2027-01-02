@@ -142,6 +142,100 @@ void scanRun(uint32_t centerFreq, uint32_t step)
   scanDataReady = scanCount != 0;
 }
 
+// Band station scan for the remote control page: one hardware seek per tick,
+// keeping the receiver and the web interface responsive between stations.
+static struct
+{
+  uint8_t state;   // 0 - idle, 1 - running, 2 - done
+  uint8_t count;
+  uint32_t cursor;          // Hz of the station found last
+  uint32_t maximumFreq;     // Band limit captured when the scan started
+  uint32_t savedFrequency;  // Tuning to restore afterwards
+  ScanStation stations[SCAN_LIST_MAX];
+} scanList;
+
+bool scanListRunning() { return(scanList.state == 1); }
+
+uint8_t scanListPhase() { return(scanList.state); }
+
+int scanListCount() { return(scanList.count); }
+
+uint32_t scanListProgress() { return(scanList.cursor); }
+
+const ScanStation *scanListStation(int index)
+{
+  if(index < 0 || index >= scanList.count) return(nullptr);
+  return(&scanList.stations[index]);
+}
+
+bool scanListStart()
+{
+  // The receiver only seeks in FM and AM.
+  const Band *band = getCurrentBand();
+  if(!band || (currentMode != FM && currentMode != AM)) return(false);
+
+  scanList.state = 1;
+  scanList.count = 0;
+  scanList.cursor = 0;
+  scanList.maximumFreq = band->maximumFreq;
+  scanList.savedFrequency = currentFrequency;
+  seekStop = false;
+  return(true);
+}
+
+static void scanListFinish()
+{
+  scanList.state = 2;
+  updateFrequency(scanList.savedFrequency, false);
+  clearStationInfo();
+  identifyFrequency(currentFrequency);
+}
+
+void scanListStop()
+{
+  if(scanList.state == 1) scanListFinish();
+}
+
+bool scanListTick()
+{
+  if(scanList.state != 1) return(false);
+
+  const Band *band = getCurrentBand();
+  if(!band)
+  {
+    scanListFinish();
+    return(true);
+  }
+
+  // Start just below the band so that a station at the very edge is found too.
+  if(!scanList.cursor)
+  {
+    rx.setFrequency(freqFromHz(band->minimumFreq, currentMode));
+    const uint32_t started = millis();
+    while(millis() - started < TUNE_TIMEOUT_MS && !rx.pollTuneStatus()) delay(1);
+    scanList.cursor = band->minimumFreq;
+  }
+
+  muteOn(MUTE_TEMP, true);
+  rx.seekStationProgress(nullptr, nullptr, 1);
+  const uint32_t found = freqToHz(rx.getCurrentFrequency(), currentMode);
+  rx.getCurrentReceivedSignalQuality();
+  const uint8_t foundRssi = rx.getCurrentRSSI();
+  muteOn(MUTE_TEMP, false);
+
+  // Stop at the band edge, when the seek cannot advance, or when the list is full.
+  if(found <= scanList.cursor || found > scanList.maximumFreq || scanList.count >= SCAN_LIST_MAX)
+  {
+    scanListFinish();
+    return(true);
+  }
+
+  scanList.stations[scanList.count++] = {found, foundRssi};
+  scanList.cursor = found;
+  currentFrequency = found;
+  return(true);
+}
+
 // Show a two-line status box over the screen and wait for a key press or a timeout.
 static void autostoreMessage(const char* title, const char* detail, uint16_t color, uint32_t timeoutMs)
 {
