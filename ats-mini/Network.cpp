@@ -23,12 +23,21 @@ const int8_t wifiPowerOptions[] = {
 const size_t wifiPowerCount = sizeof(wifiPowerOptions) / sizeof(wifiPowerOptions[0]);
 
 std::atomic<int8_t> wifiPowerDbm{WIFI_POWER_DEFAULT_DBM};
+bool wifiPowerSave = WIFI_POWER_SAVE_DEFAULT;
 
 bool wifiPowerValid(int power)
 {
   for(int8_t option : wifiPowerOptions)
     if(power == option) return true;
   return false;
+}
+
+// Apply the modem sleep setting. It only concerns the station interface, but
+// the call is harmless in access point mode.
+bool wifiPowerSaveApply()
+{
+  if(WiFi.getMode() == WIFI_MODE_NULL) return true;
+  return WiFi.setSleep(wifiPowerSave);
 }
 
 bool wifiApplyPower()
@@ -521,6 +530,7 @@ static void wifiProbeNext()
         // A successful association identifies this anonymous BSSID before ranking it.
         netState = NetState::Probing;
         attemptStarted = millis();
+        wifiPowerSaveApply();
         const char *password = WiFi.encryptionType(probeAP) == WIFI_AUTH_OPEN || !network.password.length() ?
           nullptr : network.password.c_str();
         WiFi.begin(network.ssid.c_str(), password, WiFi.channel(probeAP), WiFi.BSSID(probeAP));
@@ -552,6 +562,7 @@ static void wifiTryNext()
   best->tried = true;
   attemptStarted = millis();
   netState = NetState::Connecting;
+  wifiPowerSaveApply();
   const char *password = best->open || !best->password.length() ? nullptr : best->password.c_str();
   WiFi.begin(best->ssid.c_str(), password, best->channel, best->bssid);
 }

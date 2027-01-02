@@ -397,7 +397,13 @@ extern const size_t blePowerCount;
 extern std::atomic<int8_t> wifiPowerDbm;
 extern int8_t blePowerDbm;
 
+// Modem sleep makes the station interface stall on large web responses, so it
+// stays off unless the user opts in to save power.
+constexpr bool WIFI_POWER_SAVE_DEFAULT = false;
+extern bool wifiPowerSave;
+
 bool wifiPowerValid(int power);
+bool wifiPowerSaveApply();
 bool blePowerValid(int power);
 bool wifiApplyPower();
 void bleApplyPower();

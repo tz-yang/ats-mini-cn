@@ -243,6 +243,7 @@ void prefsSave(uint32_t items)
     prefs.putUChar("DSPPatchset", dspPatchesIdx);  // DSP patches
     prefs.putUChar("UILayout",    uiLayoutIdx);    // UI Layout
     prefs.putChar("WiFiPower", wifiPowerDbm.load());
+    prefs.putBool("WiFiSleep", wifiPowerSave);
     prefs.putChar("BLEPower", blePowerDbm);
     prefs.putUChar("BLEMode",     bleModeIdx);     // Bluetooth mode
     prefs.putUChar("USBMode",     usbModeIdx);     // USB mode
@@ -341,6 +342,7 @@ bool prefsLoad(uint32_t items)
     int8_t savedWiFiPowerDbm = prefs.getChar("WiFiPower", WIFI_POWER_DEFAULT_DBM);
     int8_t savedBlePowerDbm = prefs.getChar("BLEPower", BLE_POWER_DEFAULT_DBM);
     wifiPowerDbm = wifiPowerValid(savedWiFiPowerDbm) ? savedWiFiPowerDbm : WIFI_POWER_DEFAULT_DBM;
+    wifiPowerSave = prefs.getBool("WiFiSleep", WIFI_POWER_SAVE_DEFAULT);
     blePowerDbm = blePowerValid(savedBlePowerDbm) ? savedBlePowerDbm : BLE_POWER_DEFAULT_DBM;
     bleModeIdx     = prefs.getUChar("BLEMode", bleModeIdx);     // Bluetooth mode
     usbModeIdx     = prefs.getUChar("USBMode", usbModeIdx);     // USB mode

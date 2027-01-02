@@ -159,6 +159,7 @@ The `Config` page lets you set the UTC date/time manually or from the browser, a
 * `Audio Clamp`: disable it on receivers without an audio clamp circuit to help suppress clicks when changing bands or modes. Leave it enabled for receivers with the circuit. On LILYGO T-Embed SI4732 it defaults to disabled; the receiver uses amplifier muting regardless of this setting.
 * `Splash Screen`: upload or delete an optional [splash image](_static/splash-outdoor.png) shown when the receiver starts.
 * `Wi-Fi TX Power` defaults to 17 dBm and `Bluetooth LE TX Power` defaults to 0 dBm. Changes apply immediately and are saved across restarts. Lower power reduces range and may disconnect remote controls or the web interface.
+* `Wi-Fi Power Save` is off by default. Enable it to let the Wi-Fi connection sleep between beacons, which saves power but can stall longer pages, such as the remote control and configuration pages, when the receiver is connected to an external network. Pages always load while connected to the receiver's own access point.
 * `Measured Battery Voltage` calibrates the battery ADC. Unplug USB and measure across the battery terminals with the receiver running. Under **Config → Power**, enter the reading (3.00–4.20 V) and click **Save**. Leave the field blank for other settings changes. To restore the default calibration, enter `0` and save.
 
 #### Wi-Fi page

@@ -95,7 +95,7 @@ static struct
   int layout, region, stereo, brightness, sleepTimer, sleepMode, offTimer;
   int usbMode, tcpMode, bleMode, rds, wifiPowerDbm, blePowerDbm;
   int utcOffset, themeIndex;
-  bool clamp, reverseScroll, halfStep, acceleration, zoom, autoCapacitor;
+  bool clamp, reverseScroll, halfStep, acceleration, zoom, autoCapacitor, wifiSleep;
   int pendingAmpClass = -1; // A form may omit the amplifier setting.
   float pendingBatteryFactor = 0; // Zero until a calibration or reset is requested.
   bool setClock;
@@ -258,6 +258,11 @@ bool webTick()
     {
       blePowerDbm = configSettings.blePowerDbm;
       bleApplyPower();
+    }
+    if(wifiPowerSave != configSettings.wifiSleep)
+    {
+      wifiPowerSave = configSettings.wifiSleep;
+      wifiPowerSaveApply();
     }
     usbModeIdx = configSettings.usbMode;
     tcpModeIdx = configSettings.tcpMode;
@@ -740,6 +745,7 @@ void webSetConfig(AsyncWebServerRequest *request)
     if(ampClass >= 0) configSettings.pendingAmpClass = ampClass;
     configSettings.clamp = request->hasParam("audioclamp", true);
     configSettings.autoCapacitor = request->hasParam("autoantcap", true);
+    configSettings.wifiSleep = request->hasParam("wifisleep", true);
     configSettings.pending = true;
   }
 
@@ -1266,7 +1272,7 @@ const String webConfigPage()
   int layout, region, stereo, brightness, sleepTimer, sleepMode, offTimer;
   int usbMode, tcpMode, bleMode, rds, wifiPowerDbm, blePowerDbm;
   int utcOffset, themeIndex;
-  bool clamp, classD, reverseScroll, halfStep, acceleration, zoom, autoCapacitor;
+  bool clamp, classD, reverseScroll, halfStep, acceleration, zoom, autoCapacitor, wifiSleep;
   {
     // A redirect may arrive before the main task has applied the saved values.
     std::lock_guard<std::mutex> lock(configSettings.mutex);
@@ -1293,6 +1299,7 @@ const String webConfigPage()
     classD = configSettings.pendingAmpClass >= 0 ? configSettings.pendingAmpClass == 1 : ampClassD.load();
     clamp = configSettings.pending ? configSettings.clamp : audioClamp;
     autoCapacitor = configSettings.pending ? configSettings.autoCapacitor : autoAntennaCapacitor;
+    wifiSleep = configSettings.pending ? configSettings.wifiSleep : wifiPowerSave;
   }
   String splashResolution = String(spr.width()) + "x" + String(spr.height());
 
@@ -1315,6 +1322,7 @@ const String webConfigPage()
     {"amp_disabled", ampClassFixedD? "DISABLED" : ""},
     {"amp_d", classD? "SELECTED" : ""},
     {"auto_ant_cap", autoCapacitor? "CHECKED" : ""},
+    {"wifi_sleep", wifiSleep? "CHECKED" : ""},
     {"scroll", reverseScroll? "CHECKED" : ""},
     {"encoder_acceleration", acceleration? "CHECKED" : ""},
     {"half_step", halfStep? "CHECKED" : ""}, {"zoom", zoom? "CHECKED" : ""},

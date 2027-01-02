@@ -1,0 +1,1 @@
+The receiver no longer puts its Wi-Fi to sleep while connected to an external network. Pages such as the remote control and configuration pages now load reliably from a phone or computer on the same network; before, only short responses arrived. A new `Wi-Fi Power Save` option on the configuration page brings the previous power saving back for those who need it.

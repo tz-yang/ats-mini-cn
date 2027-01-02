@@ -30,6 +30,7 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
     <TR><TD CLASS="LABEL">关机定时器</TD><TD><INPUT TYPE="NUMBER" NAME="offtimer" MIN="0" MAX="240" STEP="5" VALUE="{{off_timer}}" REQUIRED><BR><SMALL>分钟；0 禁用关机。修改后重启计时。</SMALL></TD></TR>
     <TR><TD CLASS="LABEL">Wi-Fi 发射功率</TD><TD><SELECT NAME="wifipower">{{{wifi_power_options}}}</SELECT></TD></TR>
     <TR><TD CLASS="LABEL">蓝牙 LE 发射功率</TD><TD><SELECT NAME="blepower">{{{ble_power_options}}}</SELECT></TD></TR>
+    <TR><TD CLASS="LABEL">Wi-Fi 省电</TD><TD><INPUT TYPE="CHECKBOX" NAME="wifisleep" VALUE="on" {{wifi_sleep}}><BR><SMALL>启用后 Wi-Fi 会周期性休眠以省电，但连接外部网络时手机/电脑可能打不开较长的页面（如遥控页、配置页）；只在需要省电时打开。</SMALL></TD></TR>
     <TR><TD CLASS="LABEL">功放类别</TD><TD><SELECT NAME="ampclass" {{amp_disabled}}><OPTION VALUE="0">AB</OPTION><OPTION VALUE="1" {{amp_d}}>D</OPTION></SELECT></TD></TR>
     <TR><TD CLASS="LABEL"><LABEL FOR="batteryvoltage">电池电压校准值</LABEL></TD><TD>
       <INPUT TYPE="NUMBER" ID="batteryvoltage" NAME="batteryvoltage" MIN="0" MAX="4.20" STEP="0.001">
