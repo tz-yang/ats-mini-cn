@@ -1,4 +1,4 @@
-// Generated font: 152 glyphs from Microsoft YaHei (msyh.ttc)
+// Generated font: 300 glyphs from Microsoft YaHei (msyh.ttc)
 // 14x14 cell, 28 bytes/glyph (14 rows * 2 bytes, MSB = leftmost pixel)
 #ifndef ATS_CN_FONT_H
 #define ATS_CN_FONT_H
@@ -7,7 +7,7 @@
 #include <LovyanGFX.hpp>
 
 #define CN_FONT_CELL   14
-#define CN_FONT_COUNT  152
+#define CN_FONT_COUNT  300
 #define CN_FONT_BYTES_PER_GLYPH  (14 * 2)
 
 // Returns bitmap pointer for codepoint, or nullptr if not found.

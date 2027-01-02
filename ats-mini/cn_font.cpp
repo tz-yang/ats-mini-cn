@@ -615,7 +615,7 @@ static const uint8_t cn_bitmaps[300][28] = {
 const uint8_t* cn_font_get(uint32_t codepoint) {
     if (codepoint > 0xFFFF) return nullptr;
     uint16_t cp16 = (uint16_t)codepoint;
-    int lo = 0, hi = 152 - 1;
+    int lo = 0, hi = CN_FONT_COUNT - 1;
     while (lo <= hi) {
         int mid = (lo + hi) / 2;
         if (cn_codes[mid] == cp16) return cn_bitmaps[mid];
