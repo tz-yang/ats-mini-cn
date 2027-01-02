@@ -28,7 +28,7 @@ static const char pageWiFi[] PROGMEM = R"HTML(<H1>{{title}}</H1>
   <TABLE COLUMNS="2">
     <TR><TH COLSPAN="2" CLASS="HEADING">连接状态</TH></TR>
     <TR><TD CLASS="LABEL">状态</TD><TD>{{status}}</TD></TR>
-    <TR><TD CLASS="LABEL">附近的网络</TD><TD><DIV ID="nets">尚未扫描。</DIV><INPUT TYPE="BUTTON" ID="scan" VALUE="扫描" ONCLICK="scan()"><SMALL> 点击网络名称可填入 SSID</SMALL></TD></TR>
+    <TR><TD CLASS="LABEL">附近的网络</TD><TD><DIV ID="nets">尚未扫描。</DIV><INPUT TYPE="BUTTON" ID="scanbutton" VALUE="扫描" ONCLICK="scanStart()"><SMALL> 点击网络名称可填入 SSID</SMALL></TD></TR>
     <TR><TH COLSPAN="2" CLASS="HEADING">连接</TH></TR>
     <TR><TD CLASS="LABEL">Wi-Fi 模式</TD><TD><SELECT NAME="wifimode">{{{wifi_options}}}</SELECT><BR><SMALL>切换模式可能断开当前页面。关闭或仅同步模式将禁用 Web 界面。</SMALL></TD></TR>
     <TR><TD CLASS="LABEL">扫描隐藏 SSID</TD><TD><INPUT TYPE="CHECKBOX" NAME="wifiscanhidden" VALUE="on" {{scan_hidden}}></TD></TR>
@@ -49,7 +49,7 @@ static const char pageWiFi[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 </FORM>
 <SCRIPT>
 const nets = document.getElementById('nets');
-const scanButton = document.getElementById('scan');
+const scanButton = document.getElementById('scanbutton');
 let scanTimer = 0;
 
 function scanFill(ssid) {
@@ -95,7 +95,7 @@ function scanPoll() {
   });
 }
 
-function scan() {
+function scanStart() {
   clearTimeout(scanTimer);
   scanButton.disabled = true;
   nets.textContent = '扫描中…';
