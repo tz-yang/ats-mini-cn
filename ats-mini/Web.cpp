@@ -258,6 +258,8 @@ void webInit()
   initialized = true;
 
   server.on("/", HTTP_ANY, [] (AsyncWebServerRequest *request) {
+    // A phone that just joined the setup access point wants the Wi-Fi page
+    if(wifiModeIdx == NET_AP_ONLY) return request->redirect("/wifi");
     request->send(200, "text/html", webRadioPage());
   });
 

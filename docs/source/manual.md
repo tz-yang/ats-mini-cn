@@ -122,9 +122,9 @@ There are a couple of modes (2.4GHz only):
 
 These steps use the default receiver name. If you renamed the receiver under **Config → Connectivity**, use its configured Wi-Fi name and mDNS address.
 
-1. Enable the **AP Only** mode (the receiver will briefly display its 10.1.1.1 IP address).
+1. Enable the **AP Only** mode (the receiver will display its access point name and the 10.1.1.1 address for a few seconds).
 2. Connect to the `ATS-Mini` access point from your phone or computer. There is no internet connection available on this access point. When connecting from a phone, it might be necessary to switch off the mobile data connection and any VPN/firewall software.
-3. Open a browser and visit the following URL: <http://10.1.1.1>. The status web page should open. Alternatively, you can try the mDNS address <http://ats-mini.local> in your browser.
+3. Open a browser and visit the following URL: <http://10.1.1.1>. The Wi-Fi setup page opens directly. Alternatively, you can try the mDNS address <http://ats-mini.local> in your browser.
 4. Click the `Wi-Fi` link, enter the network name and password for your access point, and press `Save`.
 5. Switch the Wi-Fi mode to **AP+Connect** or **Connect** (the receiver will briefly show its new dynamic IP address it got from a configured access point).
 6. Connect your phone/computer to the same access point and open the receiver’s new IP address or <http://ats-mini.local> in your browser.

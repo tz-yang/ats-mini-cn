@@ -377,6 +377,9 @@ static void wifiInitAP()
   // Start as access point (AP)
   WiFi.softAP(receiverName.c_str(), apPWD, apChannel, apHideMe, apClients);
   WiFi.softAPConfig(ip, gateway, subnet);
+
+  // Show how to reach the receiver from a phone without internet access
+  statusShow(("AP: " + receiverName).c_str(), "http://10.1.1.1", 15000);
 }
 
 //
