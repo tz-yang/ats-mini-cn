@@ -182,8 +182,9 @@ bool bleLoop(uint8_t bleMode)
   if(!input.isPressed) hidPushAndRotate = false;
   else if(input.rotation && !(sleepOn() && sleepModeIdx == SLEEP_LOCKED))
     hidPushAndRotate = true;
+  // The volume keys keep driving the volume, the track keys keep tuning
   if(input.rotation)
-    return handleRotation(input.rotation, input.rotation, input.isPressed);
+    return handleRotation(input.rotation, input.rotation, !input.isPressed);
   if(input.isLongPressed)
     return handleLongPress();
   if(input.wasDoubleClicked)

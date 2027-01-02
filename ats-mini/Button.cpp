@@ -15,6 +15,10 @@ void ButtonTracker::reset() {
   clickPendingTime = 0;
 }
 
+void ButtonTracker::cancelPendingClick() {
+  clickPending = false;
+}
+
 ButtonTracker::State ButtonTracker::update(bool currentState, unsigned int debounceInterval) {
   unsigned long now = millis();
   State result = {false, false, false, false};

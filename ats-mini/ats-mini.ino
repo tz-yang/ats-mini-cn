@@ -501,17 +501,13 @@ bool updateFrequency(int64_t newFreq, bool wrap)
   return true;
 }
 
-// A seek started by a held rotation runs with the button down, so that gesture
-// must not be mistaken for an abort request.
-static bool seekIgnoreButton = false;
-
 static bool consumeSeekAbort()
 {
-  return consumeAbortPending(seekIgnoreButton);
+  return consumeAbortPending();
 }
 
 // This function is called by blocking operations that need a lightweight abort check.
-bool consumeAbortPending(bool ignoreButton)
+bool consumeAbortPending()
 {
   if(seekStop)
   {
@@ -524,7 +520,7 @@ bool consumeAbortPending(bool ignoreButton)
 
   // Checking isPressed without debouncing because this helper is used from
   // blocking operations that do not run the normal event loop often enough.
-  if(!ignoreButton && pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW, 0).isPressed)
+  if(pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW, 0).isPressed)
   {
     // Wait till the button is released, otherwise the main loop will register a click
     while(pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW).isPressed)
@@ -543,7 +539,7 @@ void showFrequencySeek(uint16_t freq)
 }
 
 // Hardware station seek, independent of the menu's schedule-seek setting.
-bool seekStation(bool up, bool ignoreButton)
+bool seekStation(bool up)
 {
   if(currentMode != FM && currentMode != AM) return false;
   muteOn(MUTE_TEMP, true);
@@ -551,9 +547,8 @@ bool seekStation(bool up, bool ignoreButton)
   rssi = snr = 0;
 
   // Pending input cancels the seek and is consumed without executing its command.
-  seekIgnoreButton = ignoreButton;
   seekStop = false;
-  if(!consumeAbortPending(ignoreButton))
+  if(!consumeAbortPending())
   {
     const uint32_t savedFrequency = currentFrequency;
     rx.seekStationProgress(showFrequencySeek, consumeSeekAbort, up ? 1 : 0);
@@ -562,7 +557,6 @@ bool seekStation(bool up, bool ignoreButton)
     currentFrequency = savedFrequency;
     updateFrequency(target, true);
   }
-  seekIgnoreButton = false;
 
   clearStationInfo();
   identifyFrequency(currentFrequency);
@@ -573,10 +567,10 @@ bool seekStation(bool up, bool ignoreButton)
 //
 // Handle encoder rotation in seek mode
 //
-bool doSeek(int16_t enc, int16_t enca, bool ignoreButton)
+bool doSeek(int16_t enc, int16_t enca)
 {
   const bool scheduleSeek = seekMode() == SEEK_SCHEDULE;
-  if(!scheduleSeek && !isSSB()) return seekStation(enc > 0, ignoreButton);
+  if(!scheduleSeek && !isSSB()) return seekStation(enc > 0);
 
   // Silence seek audio using the configured hardware mute method.
   muteOn(MUTE_TEMP, true);
@@ -706,6 +700,52 @@ bool processRssiSnr()
   return needRedraw;
 }
 
+// A held rotation on the play screen keeps changing the volume on its own: the
+// first turn picks the direction and the rest follows while the button is down.
+#define VOLUME_REPEAT_DELAY  130  // ms between steps at the start
+#define VOLUME_REPEAT_FAST    55  // ms between steps once the ramp sets in
+#define VOLUME_REPEAT_RAMP  1200  // hold time before the faster steps
+
+static int8_t volumeRepeatStep = 0; // 0 while the volume is not repeating
+static uint32_t volumeRepeatLast = 0;
+static uint32_t volumeRepeatStart = 0;
+
+static void volumeRepeatBegin(int16_t enc)
+{
+  // Scrolling up turns the volume up, the opposite of the encoder direction
+  const int8_t step = (enc > 0) ? -1 : 1;
+  // Keep the ramp going while the dial turns the same way
+  if(step != volumeRepeatStep) volumeRepeatStart = millis();
+  volumeRepeatStep = step;
+  volumeRepeatLast = millis();
+}
+
+static void volumeRepeatEnd()
+{
+  volumeRepeatStep = 0;
+}
+
+static bool volumeRepeatTick()
+{
+  if(!volumeRepeatStep) return(false);
+
+  // Stop at the limits instead of retuning the same value
+  if((volume == 0 && volumeRepeatStep < 0) || (volume >= 63 && volumeRepeatStep > 0))
+  {
+    volumeRepeatEnd();
+    return(false);
+  }
+
+  const uint32_t now = millis();
+  const uint32_t interval = (now - volumeRepeatStart >= VOLUME_REPEAT_RAMP) ?
+    VOLUME_REPEAT_FAST : VOLUME_REPEAT_DELAY;
+  if(now - volumeRepeatLast < interval) return(false);
+
+  volumeRepeatLast = now;
+  doVolume(volumeRepeatStep);
+  return(true);
+}
+
 // Shared by the physical encoder, BLE HID, and ad hoc R/r commands.
 bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
 {
@@ -721,24 +761,11 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
   }
   else if(pressed && (currentCmd == CMD_NONE || currentCmd == CMD_VOLUME))
   {
-    // On the play screen the held rotation is the one that tunes
-    if(currentCmd == CMD_VOLUME) currentCmd = CMD_NONE;
-
-    switch(searchMode)
-    {
-      case SEARCH_AUTO:
-        // The button is down for this gesture, so the seek must not abort on it
-        changed = doSeek(enc, accelerated, true);
-        prefsRequestSave(SAVE_CUR_BAND);
-        break;
-      case SEARCH_MEMORY:
-        changed = doMemoryStep(enc);
-        break;
-      default:
-        changed = doTune(accelerated);
-        prefsRequestSave(SAVE_CUR_BAND);
-        break;
-    }
+    // On the play screen the held rotation is the volume control
+    currentCmd = CMD_VOLUME;
+    volumeRepeatBegin(enc);
+    doVolume(-accelerated);
+    changed = true;
   }
   else if(pressed)
   {
@@ -762,11 +789,23 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
   }
   else
   {
-    // A plain rotation on the play screen is the volume control: scrolling the
-    // dial up turns the volume up, which is the opposite of the tuning direction.
-    currentCmd = CMD_VOLUME;
-    doVolume(-accelerated);
-    changed = true;
+    // A plain rotation on the play screen tunes according to the search mode
+    if(currentCmd == CMD_VOLUME) currentCmd = CMD_NONE;
+
+    switch(searchMode)
+    {
+      case SEARCH_AUTO:
+        changed = doSeek(enc, accelerated);
+        prefsRequestSave(SAVE_CUR_BAND);
+        break;
+      case SEARCH_MEMORY:
+        changed = doMemoryStep(enc);
+        break;
+      default:
+        changed = doTune(accelerated);
+        prefsRequestSave(SAVE_CUR_BAND);
+        break;
+    }
   }
   elapsedSleep = elapsedCommand = millis();
   return(changed);
@@ -856,7 +895,12 @@ void loop()
   // a held gesture on the other, or affect physical long-press handling.
   static bool physicalPushAndRotate = false;
   if(encCount && button.isPressed) physicalPushAndRotate = true;
-  if(!button.isPressed) physicalPushAndRotate = false;
+  if(!button.isPressed)
+  {
+    // A held rotation is a volume gesture, not a click: drop the release event
+    if(physicalPushAndRotate) pb1.cancelPendingClick();
+    physicalPushAndRotate = false;
+  }
 
   if(encCount)
     needRedraw |= handleRotation(encCount, encCountAccel, button.isPressed);
@@ -866,6 +910,10 @@ void loop()
     needRedraw |= handleDoubleClick();
   else if(!physicalPushAndRotate && button.wasClicked)
     needRedraw |= handleClick();
+
+  // Keep the volume moving while the button stays down after the first turn
+  if(button.isPressed) needRedraw |= volumeRepeatTick();
+  else volumeRepeatEnd();
 
   // Each source executes independently, so simultaneous inputs are not lost.
   needRedraw |= usbLoop(usbModeIdx);

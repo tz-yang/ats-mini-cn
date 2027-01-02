@@ -299,15 +299,15 @@ In this mode the receiver looks for supported BLE HID devices and maps their key
 
 | Bluetooth HID key event | Receiver action               | Comments                                                        |
 |-------------------------|-------------------------------|-----------------------------------------------------------------|
-| Volume Increment        | Rotate encoder up             | Same effect as turning the encoder clockwise                    |
-| Volume Decrement        | Rotate encoder down           | Same effect as turning the encoder counter-clockwise            |
-| Next Track              | Press and rotate encoder up   | Uses the receiver's press-and-rotate gesture                    |
-| Previous Track          | Press and rotate encoder down | Uses the receiver's press-and-rotate gesture                    |
+| Volume Increment        | Volume up                     | Same as the held rotation volume gesture                        |
+| Volume Decrement        | Volume down                   | Same as the held rotation volume gesture                        |
+| Next Track              | Next station or tuning step   | Tunes according to the search mode                              |
+| Previous Track          | Previous station or tuning step | Tunes according to the search mode                            |
 | Play/Pause single click | Encoder click                 |                                                                 |
 | Play/Pause double click | Encoder double click          | Only available on devices that do not report the click duration |
 | Play/Pause short press  | Encoder long press            | Only available on devices that report the click duration        |
 
-The press-and-rotate mapping is useful for actions that already depend on that gesture, such as volume adjustment and direct frequency input mode.
+The volume keys and the track keys follow the two main screen dial gestures, so they keep their usual meaning when the dial mapping changes.
 
 ## Community software
 

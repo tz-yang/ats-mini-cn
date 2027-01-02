@@ -17,6 +17,8 @@ class ButtonTracker {
   ButtonTracker();
   void reset();
   State update(bool currentState, unsigned int debounceInterval = DEBOUNCE_INTERVAL);
+  // Drop a click that is still waiting for a possible second one
+  void cancelPendingClick();
 
   private:
     bool lastState; // Last raw input state

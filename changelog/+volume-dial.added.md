@@ -1,1 +1,1 @@
-The main screen dial now adjusts the volume: rotate up to turn it up and down to turn it down. Hold the encoder button and rotate to tune as before. Menus and popups keep their own dial behaviour.
+The main screen dial now tunes according to the search mode: rotate it to change the frequency, seek the next station or step through the stored stations. Hold the encoder button and rotate to adjust the volume instead: up turns it up, down turns it down, and keeping the button pressed keeps it going until released. Menus and popups keep their own dial behaviour.
