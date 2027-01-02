@@ -79,8 +79,8 @@ bool drawStatus(int x, int y)
     // Draw two lines of operation status
     spr.setTextDatum(TC_DATUM);
     spr.setTextColor(TH.rds_text);
-    spr.drawString(statusLines[0], x, y, FONT_SMALL);
-    spr.drawString(statusLines[1], x, y+17, FONT_SMALL);
+    drawTextMixed(statusLines[0], x, y, FONT_SMALL);
+    drawTextMixed(statusLines[1], x, y+17, FONT_SMALL);
     return(true);
   }
 
