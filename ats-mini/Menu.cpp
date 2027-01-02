@@ -1682,6 +1682,14 @@ static void drawZoomedOption(const char *text)
   drawZoomedMenu(menuText(text, buffer));
 }
 
+// Selection outline: white on dark menu backgrounds, black on light ones.
+static uint16_t menuOutlineColor()
+{
+  uint16_t color = TH.menu_bg;
+  uint32_t luma = (color >> 11) * 246 + ((color >> 5) & 0x3F) * 238 + (color & 0x1F) * 94;
+  return luma >= 12750? 0x0000 : 0xFFFF;
+}
+
 static void drawCommon(const char *title, int x, int y, bool cursor = false)
 {
   spr.setTextDatum(MC_DATUM);
@@ -1696,7 +1704,7 @@ static void drawCommon(const char *title, int x, int y, bool cursor = false)
   spr.setFont(FONT_DEFAULT);
   // Outline the selected row instead of filling it: a filled bar fights with the
   // text color in several themes and makes the labels hard to read.
-  if(cursor) spr.drawRoundRect(x+1, 24+y+(2*16), MENU_WIDTH-2, 16, 2, TH.menu_hl_text);
+  if(cursor) spr.drawRoundRect(x+1, 24+y+(2*16), MENU_WIDTH-2, 16, 2, menuOutlineColor());
   spr.setTextColor(TH.menu_item);
 }
 
