@@ -37,7 +37,6 @@ Controls are implemented through the encoder knob:
 | Rotate                 | Adjusts the volume, navigates menus, adjusts parameters.               |
 | Click                  | Cycles the search mode, activates a menu item, closes popups.          |
 | Double click           | Opens the band list, or steps back one level.                          |
-| Triple click           | Mutes or unmutes the radio.                                            |
 | Long press (>0.6 sec)  | Opens the menu, or closes whatever is open.                            |
 | Press and rotate       | Tunes according to the search mode.                                   |
 

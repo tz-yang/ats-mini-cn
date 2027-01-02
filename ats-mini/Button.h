@@ -10,8 +10,7 @@ class ButtonTracker {
     struct State {
       bool isPressed;        // Current pressed state (after debounce)
       bool wasClicked;       // Single click, confirmed once the double-click window expires
-      bool wasDoubleClicked; // Second click, confirmed once the triple-click window expires
-      bool wasTripleClicked; // Third click inside the triple-click window
+      bool wasDoubleClicked; // Second click inside the double-click window
       bool isLongPressed;    // Reported once when the press reaches LONG_PRESS_INTERVAL
     };
 
@@ -24,11 +23,9 @@ class ButtonTracker {
     bool lastStableState; // Last debounced state
     bool longPressReported; // Long press already reported for this press
     bool clickPending; // Release seen, waiting for a possible second click
-    bool doublePending; // Second click seen, waiting for a possible third click
     unsigned long lastDebounceTime;
     unsigned long pressStartTime;
     unsigned long clickPendingTime;
-    unsigned long doublePendingTime;
 };
 
 #endif
