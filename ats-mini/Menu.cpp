@@ -1102,6 +1102,13 @@ const char *searchModeDesc()
   return(desc[searchMode < ITEM_COUNT(desc) ? searchMode : 0]);
 }
 
+// Short form for the info panel, which has room for two characters
+static const char *searchModeShort()
+{
+  static const char *const desc[] = { "手动", "自动", "列表" };
+  return(desc[searchMode < ITEM_COUNT(desc) ? searchMode : 0]);
+}
+
 static bool bandHasMemories()
 {
   const Band *band = getCurrentBand();
@@ -2281,23 +2288,14 @@ static void drawInfo(int x, int y)
   spr.fillRoundRect(x, 1+y, MENU_WIDTH, 110, 4, TH.box_bg);
   spr.drawRoundRect(x, 1+y, MENU_WIDTH, 110, 4, TH.box_border);
 
-  drawMenuText("步进:", labelX, 64+y+(-3*16), FONT_SMALL);
-  drawMenuText(getCurrentStep()->desc, valueX, 64+y+(-3*16), FONT_SMALL);
+  drawMenuText("搜索:", labelX, 64+y+(-3*16), FONT_SMALL);
+  drawMenuText(searchModeShort(), valueX, 64+y+(-3*16), FONT_SMALL);
 
-  drawMenuText("带宽:", labelX, 64+y+(-2*16), FONT_SMALL);
-  drawMenuText(getCurrentBandwidth()->desc, valueX, 64+y+(-2*16), FONT_SMALL);
+  drawMenuText("步进:", labelX, 64+y+(-2*16), FONT_SMALL);
+  drawMenuText(getCurrentStep()->desc, valueX, 64+y+(-2*16), FONT_SMALL);
 
-  if(!agcNdx && !agcIdx)
-  {
-    drawMenuText("AGC:", labelX, 64+y+(-1*16), FONT_SMALL);
-    drawMenuText("启", valueX, 64+y+(-1*16), FONT_SMALL);
-  }
-  else
-  {
-    sprintf(text, "%2.2d", agcNdx);
-    drawMenuText("衰减:", labelX, 64+y+(-1*16), FONT_SMALL);
-    drawMenuText(text, valueX, 64+y+(-1*16), FONT_SMALL);
-  }
+  drawMenuText("带宽:", labelX, 64+y+(-1*16), FONT_SMALL);
+  drawMenuText(getCurrentBandwidth()->desc, valueX, 64+y+(-1*16), FONT_SMALL);
 
   drawMenuText("音量:", labelX, 64+y+(0*16), FONT_SMALL);
   if(muteOn(MUTE_MAIN) || muteOn(MUTE_SQUELCH))

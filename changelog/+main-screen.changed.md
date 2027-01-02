@@ -1,0 +1,1 @@
+The main screen shows the active search mode in the info panel and marks the frequencies stored for the current band on the tuning scale. The AGC value moved out of the info panel; it is still available in the menu.

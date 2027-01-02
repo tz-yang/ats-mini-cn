@@ -3,6 +3,7 @@
 #include "Storage.h"
 #include "Utils.h"
 #include "Menu.h"
+#include "Memories.h"
 #include "BleMode.h"
 #include "Draw.h"
 
@@ -320,6 +321,17 @@ void drawScale(uint32_t freq)
         spr.drawLine(x, 169, x, 160, lineColor);
       }
     }
+  }
+
+  // Mark the frequencies stored for this band on the scale
+  for(int i = 0; i < getTotalMemories(); i++)
+  {
+    const Memory memory = getMemory(i);
+    if(!memory.freq || !isMemoryInBand(band, &memory)) continue;
+
+    const int16_t mx = 160 + (int16_t)(((int64_t)memory.freq - (int64_t)freq) * 8 / (int64_t)step);
+    if(mx < 2 || mx > 317) continue;
+    spr.fillRect(mx - 1, 166, 3, 3, TH.freq_hl_sel);
   }
 }
 
