@@ -97,6 +97,7 @@ static const char pageRemote[] PROGMEM = R"HTML(<STYLE>
 const el = id => document.getElementById(id);
 const searchRow = el('searchrow');
 let errorUntil = 0;
+let dragging = false;
 
 function hint(text) { el('hint').textContent = text; }
 
@@ -110,7 +111,7 @@ function render(data) {
     ' · ' + data.rssi + '/' + data.snr + ' dB · ' + data.battery + ' V';
   el('step').textContent = data.step;
   el('volumetext').textContent = data.volume;
-  if(document.activeElement !== el('volumerange')) el('volumerange').value = data.volume;
+  if(!dragging) el('volumerange').value = data.volume;
   el('mode').disabled = data.fm;
   el('sleep').value = String(data.sleep);
   for(const button of searchRow.children) {
@@ -159,6 +160,8 @@ el('volumeup').onclick = () => send('volume', 1);
 el('tune').onclick = tuneToTarget;
 el('sleep').onchange = () => send('sleep', el('sleep').value);
 el('volumerange').onchange = () => send('volumeset', el('volumerange').value);
+el('volumerange').onpointerdown = () => dragging = true;
+el('volumerange').onpointerup = () => dragging = false;
 for(const button of searchRow.children) {
   button.onclick = () => send('search', button.dataset.search);
 }
