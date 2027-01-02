@@ -1,1 +1,1 @@
-Hold the encoder button and rotate on the main screen to adjust the volume. The radio no longer needs a separate dial function to be selected first, so the dial always tunes and the volume shortcut is always available.
+The main screen dial now adjusts the volume: rotate up to turn it up and down to turn it down. Hold the encoder button and rotate to tune as before. Menus and popups keep their own dial behaviour.

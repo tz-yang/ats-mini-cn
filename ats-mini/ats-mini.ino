@@ -710,10 +710,23 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
   }
   else if(pressed && (currentCmd == CMD_NONE || currentCmd == CMD_VOLUME))
   {
-    // Holding the button turns the dial into a volume control
-    currentCmd = CMD_VOLUME;
-    doVolume(accelerated);
-    changed = true;
+    // On the play screen the held rotation is the one that tunes
+    if(currentCmd == CMD_VOLUME) currentCmd = CMD_NONE;
+
+    switch(searchMode)
+    {
+      case SEARCH_AUTO:
+        changed = doSeek(enc, accelerated);
+        prefsRequestSave(SAVE_CUR_BAND);
+        break;
+      case SEARCH_MEMORY:
+        changed = doMemoryStep(enc);
+        break;
+      default:
+        changed = doTune(accelerated);
+        prefsRequestSave(SAVE_CUR_BAND);
+        break;
+    }
   }
   else if(pressed)
   {
@@ -737,23 +750,10 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
   }
   else
   {
-    // A spin after the volume popup closes returns to tuning
-    if(currentCmd == CMD_VOLUME) currentCmd = CMD_NONE;
-
-    switch(searchMode)
-    {
-      case SEARCH_AUTO:
-        changed = doSeek(enc, accelerated);
-        prefsRequestSave(SAVE_CUR_BAND);
-        break;
-      case SEARCH_MEMORY:
-        changed = doMemoryStep(enc);
-        break;
-      default:
-        changed = doTune(accelerated);
-        prefsRequestSave(SAVE_CUR_BAND);
-        break;
-    }
+    // A plain rotation on the play screen is the volume control
+    currentCmd = CMD_VOLUME;
+    doVolume(accelerated);
+    changed = true;
   }
   elapsedSleep = elapsedCommand = millis();
   return(changed);

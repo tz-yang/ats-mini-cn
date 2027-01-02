@@ -34,11 +34,11 @@ Controls are implemented through the encoder knob:
 
 | Gesture                | Result                                                                |
 |------------------------|-----------------------------------------------------------------------|
-| Rotate                 | Tunes according to the search mode, navigates menus, adjusts parameters. |
+| Rotate                 | Adjusts the volume, navigates menus, adjusts parameters.               |
 | Click                  | Cycles the search mode, activates a menu item, closes popups.          |
 | Double click           | Opens the band list, or steps back one level.                          |
 | Long press (>0.6 sec)  | Opens the menu, or closes whatever is open.                            |
-| Press and rotate       | Adjusts the volume.                                                   |
+| Press and rotate       | Tunes according to the search mode.                                   |
 
 ### Search modes
 
@@ -59,7 +59,7 @@ A click on the main screen cycles the dial between three modes and shows the nam
 
 Long press the encoder to open the menu, rotate to select a row, click to activate it, and long press again to close it. The menu closes automatically after a few seconds.
 
-* **Volume** - Adjust volume from 0 (silent) to 63 (max). Hold the button and rotate on the main screen for quick access. Click to mute or unmute. The headphone volume level can be low (compared to the built-in speaker) due to limitation of the initial hardware design.
+* **Volume** - Adjust volume from 0 (silent) to 63 (max). The main screen dial is the volume control; hold the button and rotate to tune instead. Click to mute or unmute. The headphone volume level can be low (compared to the built-in speaker) due to limitation of the initial hardware design.
 * **Memory** - 99 slots to store favorite frequencies. Named slots show their name instead of the frequency and mode in the menu. A matching name also appears below the tuned frequency; a received RDS station name takes priority. Click on an empty slot to store the current frequency, click on a filled slot to erase it, switch between stored slots by rotating the encoder. Edit memory slots using the receiver's **Memory** page over [Wi-Fi](#wi-fi) or via [remote control](remote.md). For older firmware, use the [legacy USB memory editor](memory.md).
 * **Step** - Tuning step (not every step is available on every band and mode).
 * **Bandwidth** - Selects the bandwidth of the channel filter.
