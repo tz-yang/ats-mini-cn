@@ -501,8 +501,17 @@ bool updateFrequency(int64_t newFreq, bool wrap)
   return true;
 }
 
+// A seek started by a held rotation runs with the button down, so that gesture
+// must not be mistaken for an abort request.
+static bool seekIgnoreButton = false;
+
+static bool consumeSeekAbort()
+{
+  return consumeAbortPending(seekIgnoreButton);
+}
+
 // This function is called by blocking operations that need a lightweight abort check.
-bool consumeAbortPending()
+bool consumeAbortPending(bool ignoreButton)
 {
   if(seekStop)
   {
@@ -515,7 +524,7 @@ bool consumeAbortPending()
 
   // Checking isPressed without debouncing because this helper is used from
   // blocking operations that do not run the normal event loop often enough.
-  if(pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW, 0).isPressed)
+  if(!ignoreButton && pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW, 0).isPressed)
   {
     // Wait till the button is released, otherwise the main loop will register a click
     while(pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW).isPressed)
@@ -534,7 +543,7 @@ void showFrequencySeek(uint16_t freq)
 }
 
 // Hardware station seek, independent of the menu's schedule-seek setting.
-bool seekStation(bool up)
+bool seekStation(bool up, bool ignoreButton)
 {
   if(currentMode != FM && currentMode != AM) return false;
   muteOn(MUTE_TEMP, true);
@@ -542,16 +551,18 @@ bool seekStation(bool up)
   rssi = snr = 0;
 
   // Pending input cancels the seek and is consumed without executing its command.
+  seekIgnoreButton = ignoreButton;
   seekStop = false;
-  if(!consumeAbortPending())
+  if(!consumeAbortPending(ignoreButton))
   {
     const uint32_t savedFrequency = currentFrequency;
-    rx.seekStationProgress(showFrequencySeek, consumeAbortPending, up ? 1 : 0);
+    rx.seekStationProgress(showFrequencySeek, consumeSeekAbort, up ? 1 : 0);
     const uint32_t target = freqToHz(rx.getCurrentFrequency(), currentMode);
     // Cancellation can precede the final hardware frequency; confirm it before reporting.
     currentFrequency = savedFrequency;
     updateFrequency(target, true);
   }
+  seekIgnoreButton = false;
 
   clearStationInfo();
   identifyFrequency(currentFrequency);
@@ -562,10 +573,10 @@ bool seekStation(bool up)
 //
 // Handle encoder rotation in seek mode
 //
-bool doSeek(int16_t enc, int16_t enca)
+bool doSeek(int16_t enc, int16_t enca, bool ignoreButton)
 {
   const bool scheduleSeek = seekMode() == SEEK_SCHEDULE;
-  if(!scheduleSeek && !isSSB()) return seekStation(enc > 0);
+  if(!scheduleSeek && !isSSB()) return seekStation(enc > 0, ignoreButton);
 
   // Silence seek audio using the configured hardware mute method.
   muteOn(MUTE_TEMP, true);
@@ -716,7 +727,8 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
     switch(searchMode)
     {
       case SEARCH_AUTO:
-        changed = doSeek(enc, accelerated);
+        // The button is down for this gesture, so the seek must not abort on it
+        changed = doSeek(enc, accelerated, true);
         prefsRequestSave(SAVE_CUR_BAND);
         break;
       case SEARCH_MEMORY:

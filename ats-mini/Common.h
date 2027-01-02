@@ -317,12 +317,12 @@ void setEncoderHalfStep(bool enabled);
 uint16_t getReceiverFrequency(uint32_t freq);
 int getCurrentBFO();
 bool updateFrequency(int64_t newFreq, bool wrap = true);
-bool doSeek(int16_t enc, int16_t enca);
+bool doSeek(int16_t enc, int16_t enca, bool ignoreButton = false);
 // FM/AM hardware seek; return whether the display needs updating.
-bool seekStation(bool up);
+bool seekStation(bool up, bool ignoreButton = false);
 bool clickFreq();
 uint8_t doAbout(int16_t enc);
-bool consumeAbortPending();
+bool consumeAbortPending(bool ignoreButton = false);
 
 // Battery.cpp
 constexpr float DEFAULT_BATTERY_FACTOR = 1.702f; // Millivolts per ADC count
