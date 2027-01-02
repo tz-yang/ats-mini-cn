@@ -283,8 +283,11 @@ void webInit()
   // Nearby networks for the setup page: an optional start request, then polls.
   server.on("/wifiscan", HTTP_GET, [] (AsyncWebServerRequest *request) {
     if(!webIsAuthenticated(request)) return request->requestAuthentication();
-    if(request->hasParam("start")) netRequestScan();
-    AsyncWebServerResponse *response = request->beginResponse(200, "application/json", netScanJSON());
+    // The main loop starts the scan, so a start request always reports progress.
+    const bool start = request->hasParam("start");
+    if(start) netRequestScan();
+    AsyncWebServerResponse *response = request->beginResponse(200, "application/json",
+      start? String("{\"state\":\"running\"}") : netScanJSON());
     response->addHeader("Cache-Control", "no-store");
     request->send(response);
   });
