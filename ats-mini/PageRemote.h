@@ -54,17 +54,19 @@ static const char pageRemote[] PROGMEM = R"HTML(<STYLE>
   </DIV>
 
   <DIV CLASS="CARD">
-    <DIV CLASS="CAPTION">搜索方式</DIV>
+    <DIV CLASS="CAPTION">按上一台/下一台时怎么走</DIV>
     <DIV CLASS="ROW" ID="searchrow">
       <BUTTON TYPE="BUTTON" DATA-SEARCH="0">手动</BUTTON>
       <BUTTON TYPE="BUTTON" DATA-SEARCH="1">自动</BUTTON>
       <BUTTON TYPE="BUTTON" DATA-SEARCH="2">电台列表</BUTTON>
     </DIV>
+    <DIV CLASS="CAPTION" ID="searchhint"></DIV>
   </DIV>
 
   <DIV CLASS="CARD">
-    <DIV CLASS="CAPTION">扫台 <SPAN ID="scanstate"></SPAN></DIV>
-    <DIV CLASS="ROW"><BUTTON TYPE="BUTTON" ID="scanbutton">扫描当前波段</BUTTON></DIV>
+    <DIV CLASS="CAPTION">扫台 · 扫一遍本波段 <SPAN ID="scanstate"></SPAN></DIV>
+    <DIV CLASS="ROW"><BUTTON TYPE="BUTTON" ID="scanbutton">开始扫描</BUTTON></DIV>
+    <DIV CLASS="CAPTION">扫完自动存入记忆槽，点列表里的电台可直接调过去。</DIV>
     <DIV ID="stations">尚未扫描。</DIV>
   </DIV>
 
@@ -123,6 +125,11 @@ function render(data) {
   el('volumetext').textContent = data.volume;
   if(!dragging) el('volumerange').value = data.volume;
   el('mode').disabled = data.fm;
+  el('searchhint').textContent = [
+    '只按步进调谐，不自动找台。',
+    '按一下自动跳到下一个有信号的台。',
+    data.memories ? '在已存电台之间上下跳。' : '还没有已存电台，先扫一次台。'
+  ][data.searchIndex] || '';
   ssb = data.mode === 'LSB' || data.mode === 'USB';
   if(ssb) el('scanbutton').disabled = true;
   el('sleep').value = String(data.sleep);
