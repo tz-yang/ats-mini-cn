@@ -177,6 +177,11 @@ function scanRender(data) {
     return;
   }
   el('scanstate').textContent = data.stations.length ? '共 ' + data.stations.length + ' 个' : '未找到电台';
+  if(data.stations.length) {
+    el('scanstate').textContent += data.saved
+      ? ' · 已存入 ' + data.saved + ' 个记忆槽'
+      : ' · 记忆槽已满或已存在';
+  }
   box.textContent = '';
   if(!data.stations.length) box.textContent = '这个波段没有找到电台。';
   for(const station of data.stations) {

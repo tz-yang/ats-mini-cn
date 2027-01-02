@@ -364,6 +364,8 @@ bool scanListRunning();
 // 0 - idle, 1 - running, 2 - done.
 uint8_t scanListPhase();
 int scanListCount();
+// Number of results stored in the memory slots when the scan completed.
+int scanListSaved();
 // Null when the index is out of range.
 const ScanStation *scanListStation(int index);
 // Frequency of the station found last, in Hz; zero before the first one.

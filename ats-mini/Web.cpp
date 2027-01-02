@@ -1024,6 +1024,9 @@ static const String webScanStatus()
   out += (currentMode == FM)? "true" : "false";
   out += ",\"band\":";
   webAppendJSONText(out, getCurrentBand()? getCurrentBand()->bandName : "");
+  // The scan stores its results in the memory slots when it completes.
+  out += ",\"saved\":";
+  out += String(scanListSaved());
   out += ",\"stations\":[";
   for(int i = 0; i < count; i++)
   {

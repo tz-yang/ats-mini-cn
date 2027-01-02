@@ -2,6 +2,7 @@
 #include "Utils.h"
 #include "Menu.h"
 #include "Memories.h"
+#include "Storage.h"
 #include "Themes.h"
 
 #define SCAN_POINTS      200 // Number of frequencies to scan
@@ -148,6 +149,9 @@ static struct
 {
   uint8_t state;   // 0 - idle, 1 - running, 2 - done
   uint8_t count;
+  uint8_t saved;            // Results stored in the memory slots
+  uint8_t bandIdx;          // Band and mode captured when the scan started
+  uint8_t mode;
   uint32_t cursor;          // Hz of the station found last
   uint32_t maximumFreq;     // Band limit captured when the scan started
   uint32_t savedFrequency;  // Tuning to restore afterwards
@@ -159,6 +163,8 @@ bool scanListRunning() { return(scanList.state == 1); }
 uint8_t scanListPhase() { return(scanList.state); }
 
 int scanListCount() { return(scanList.count); }
+
+int scanListSaved() { return(scanList.saved); }
 
 uint32_t scanListProgress() { return(scanList.cursor); }
 
@@ -176,6 +182,9 @@ bool scanListStart()
 
   scanList.state = 1;
   scanList.count = 0;
+  scanList.saved = 0;
+  scanList.bandIdx = bandIdx;
+  scanList.mode = currentMode;
   scanList.cursor = 0;
   scanList.maximumFreq = band->maximumFreq;
   scanList.savedFrequency = currentFrequency;
@@ -183,9 +192,51 @@ bool scanListStart()
   return(true);
 }
 
-static void scanListFinish()
+// Store the results in empty memory slots, skipping frequencies already stored
+// for the same band and mode. Returns the number of new slots.
+static int scanListStore()
+{
+  if(!scanList.count || scanList.bandIdx >= getTotalBands()) return(0);
+
+  int stored = 0;
+  for(int i = 0; i < scanList.count; i++)
+  {
+    const uint32_t freq = scanList.stations[i].freq;
+
+    bool exists = false;
+    for(int slot = 0; slot < MEMORY_COUNT && !exists; slot++)
+    {
+      const Memory memory = getMemory(slot);
+      exists = memory.freq == freq && memory.band == scanList.bandIdx && memory.mode == scanList.mode;
+    }
+    if(exists) continue;
+
+    int slot = -1;
+    for(int candidate = 0; candidate < MEMORY_COUNT; candidate++)
+      if(!getMemory(candidate).freq)
+      {
+        slot = candidate;
+        break;
+      }
+    if(slot < 0) break;
+
+    Memory memory = {};
+    memory.freq = freq;
+    memory.band = scanList.bandIdx;
+    memory.mode = scanList.mode;
+    snprintf(memory.name, sizeof(memory.name), "%s", bands[scanList.bandIdx].bandName);
+    setMemory((uint8_t)slot, memory);
+    stored++;
+  }
+
+  if(stored) prefsRequestSave(SAVE_MEMORIES);
+  return(stored);
+}
+
+static void scanListFinish(bool store)
 {
   scanList.state = 2;
+  scanList.saved = store? (uint8_t)scanListStore() : 0;
   updateFrequency(scanList.savedFrequency, false);
   clearStationInfo();
   identifyFrequency(currentFrequency);
@@ -193,7 +244,7 @@ static void scanListFinish()
 
 void scanListStop()
 {
-  if(scanList.state == 1) scanListFinish();
+  if(scanList.state == 1) scanListFinish(false);
 }
 
 bool scanListTick()
@@ -203,7 +254,7 @@ bool scanListTick()
   const Band *band = getCurrentBand();
   if(!band)
   {
-    scanListFinish();
+    scanListFinish(false);
     return(true);
   }
 
@@ -226,7 +277,7 @@ bool scanListTick()
   // Stop at the band edge, when the seek cannot advance, or when the list is full.
   if(found <= scanList.cursor || found > scanList.maximumFreq || scanList.count >= SCAN_LIST_MAX)
   {
-    scanListFinish();
+    scanListFinish(true);
     return(true);
   }
 
