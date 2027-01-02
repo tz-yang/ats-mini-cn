@@ -771,6 +771,12 @@ static void cycleSearchMode()
   statusShow(searchModeDesc());
 }
 
+// Remote control counts as user activity, like the dial and the button.
+void resetActivityTimers()
+{
+  elapsedSleep = elapsedCommand = millis();
+}
+
 // Shared by the physical button, BLE HID, and ad hoc e/E commands.
 bool handleClick()
 {

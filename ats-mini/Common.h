@@ -401,5 +401,7 @@ bool handleRotation(int16_t enc, int16_t accelerated, bool pressed = false);
 bool handleClick();
 bool handleDoubleClick();
 bool handleLongPress();
+// Restart the display sleep and popup timeouts after a remote action.
+void resetActivityTimers();
 
 #endif // COMMON_H

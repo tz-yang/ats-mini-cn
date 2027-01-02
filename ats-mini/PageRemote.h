@@ -1,0 +1,171 @@
+#ifndef PAGE_REMOTE_H
+#define PAGE_REMOTE_H
+
+#include <Arduino.h>
+
+static const char pageRemoteTitle[] PROGMEM = "ATS-Mini 遥控";
+
+static const char pageRemote[] PROGMEM = R"HTML(<STYLE>
+  .RC { max-width: 480px; margin: 0 auto; padding: 0 0.75em 1em; }
+  .RC .CARD { background: #F2F6FF; border: 1px solid #C9D7F5; border-radius: 12px; padding: 0.75em; margin-bottom: 0.75em; }
+  .RC .STATION { text-align: center; min-height: 1.4em; font-size: 1.05em; }
+  .RC .FREQ { text-align: center; font-size: 3em; font-weight: bold; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .RC .FREQ SMALL { font-size: 0.35em; font-weight: normal; }
+  .RC .META { text-align: center; color: #556; font-size: 0.8em; line-height: 1.6; }
+  .RC .CAPTION { color: #556; font-size: 0.8em; margin-bottom: 0.4em; }
+  .RC .ROW { display: flex; gap: 0.5em; }
+  .RC .ROW + .ROW { margin-top: 0.5em; }
+  .RC BUTTON { flex: 1; min-height: 48px; padding: 0.4em; font: inherit; border: 1px solid #C9D7F5; border-radius: 10px; background: #FFF; color: #223; }
+  .RC BUTTON:active { background: #DCE7FF; }
+  .RC BUTTON[aria-pressed=true] { background: #80A0FF; border-color: #80A0FF; color: #FFF; }
+  .RC BUTTON:disabled { opacity: 0.35; }
+  .RC INPUT[type=text], .RC SELECT { width: 100%; box-sizing: border-box; padding: 0.6em; font: inherit; border: 1px solid #C9D7F5; border-radius: 10px; background: #FFF; }
+  .RC INPUT[type=range] { width: 100%; margin: 0.25em 0 0.5em; }
+  .RC .INLINE { display: flex; gap: 0.5em; }
+  .RC .INLINE SELECT { max-width: 6.5em; }
+  .RC #hint { text-align: center; min-height: 1.3em; color: #886; font-size: 0.85em; }
+</STYLE>
+<H1>{{title}}</H1>
+{{{navigation}}}
+<DIV CLASS="RC">
+  <DIV CLASS="CARD">
+    <DIV CLASS="STATION" ID="station">&nbsp;</DIV>
+    <DIV CLASS="FREQ"><SPAN ID="freq">--</SPAN><SMALL ID="unit"></SMALL></DIV>
+    <DIV CLASS="META" ID="meta">&nbsp;</DIV>
+    <DIV CLASS="ROW">
+      <BUTTON TYPE="BUTTON" ID="prev">&#9664; 上一台</BUTTON>
+      <BUTTON TYPE="BUTTON" ID="next">下一台 &#9654;</BUTTON>
+    </DIV>
+  </DIV>
+
+  <DIV CLASS="CARD">
+    <DIV CLASS="CAPTION">调谐步进 <SPAN ID="step">--</SPAN></DIV>
+    <DIV CLASS="ROW">
+      <BUTTON TYPE="BUTTON" ID="tunedown">&#8722; 频率</BUTTON>
+      <BUTTON TYPE="BUTTON" ID="tuneup">频率 +</BUTTON>
+    </DIV>
+    <DIV CLASS="ROW">
+      <BUTTON TYPE="BUTTON" ID="banddown">&#9664; 波段</BUTTON>
+      <BUTTON TYPE="BUTTON" ID="mode">模式</BUTTON>
+      <BUTTON TYPE="BUTTON" ID="bandup">波段 &#9654;</BUTTON>
+    </DIV>
+  </DIV>
+
+  <DIV CLASS="CARD">
+    <DIV CLASS="CAPTION">搜索方式</DIV>
+    <DIV CLASS="ROW" ID="searchrow">
+      <BUTTON TYPE="BUTTON" DATA-SEARCH="0">手动</BUTTON>
+      <BUTTON TYPE="BUTTON" DATA-SEARCH="1">自动</BUTTON>
+      <BUTTON TYPE="BUTTON" DATA-SEARCH="2">电台列表</BUTTON>
+    </DIV>
+  </DIV>
+
+  <DIV CLASS="CARD">
+    <DIV CLASS="CAPTION">直输频率</DIV>
+    <DIV CLASS="INLINE">
+      <INPUT TYPE="TEXT" ID="target" INPUTMODE="decimal" AUTOCOMPLETE="off" PLACEHOLDER="103.9">
+      <SELECT ID="targetunit"><OPTION VALUE="mhz" SELECTED>MHz</OPTION><OPTION VALUE="khz">kHz</OPTION></SELECT>
+    </DIV>
+    <DIV CLASS="ROW"><BUTTON TYPE="BUTTON" ID="tune">调谐</BUTTON></DIV>
+  </DIV>
+
+  <DIV CLASS="CARD">
+    <DIV CLASS="CAPTION">音量 <SPAN ID="volumetext">--</SPAN></DIV>
+    <INPUT TYPE="RANGE" ID="volumerange" MIN="0" MAX="63" STEP="1">
+    <DIV CLASS="ROW">
+      <BUTTON TYPE="BUTTON" ID="volumedown">&#8722;</BUTTON>
+      <BUTTON TYPE="BUTTON" ID="volumeup">+</BUTTON>
+    </DIV>
+  </DIV>
+
+  <DIV CLASS="CARD">
+    <DIV CLASS="CAPTION">睡眠定时</DIV>
+    <SELECT ID="sleep">
+      <OPTION VALUE="0">关闭</OPTION>
+      <OPTION VALUE="30">30 秒</OPTION>
+      <OPTION VALUE="60">1 分钟</OPTION>
+      <OPTION VALUE="120">2 分钟</OPTION>
+      <OPTION VALUE="180">3 分钟</OPTION>
+      <OPTION VALUE="240">4 分钟</OPTION>
+    </SELECT>
+  </DIV>
+
+  <P CLASS="CENTER"><A HREF="/screenshot.bmp">下载屏幕截图</A></P>
+  <P ID="hint" ROLE="status"></P>
+</DIV>
+<SCRIPT>
+const el = id => document.getElementById(id);
+const searchRow = el('searchrow');
+let errorUntil = 0;
+
+function hint(text) { el('hint').textContent = text; }
+
+function fail(text) { errorUntil = Date.now() + 4000; hint(text); }
+
+function render(data) {
+  el('freq').textContent = data.freq;
+  el('unit').textContent = ' ' + data.unit;
+  el('station').textContent = data.station || '\u00a0';
+  el('meta').textContent = data.band + ' · ' + data.mode + ' · ' + data.search +
+    ' · ' + data.rssi + '/' + data.snr + ' dB · ' + data.battery + ' V';
+  el('step').textContent = data.step;
+  el('volumetext').textContent = data.volume;
+  if(document.activeElement !== el('volumerange')) el('volumerange').value = data.volume;
+  el('mode').disabled = data.fm;
+  el('sleep').value = String(data.sleep);
+  for(const button of searchRow.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.search === String(data.searchIndex)));
+  }
+  searchRow.children[2].disabled = !data.memories;
+  if(Date.now() > errorUntil) hint(data.busy ? '收音机面板正在使用，请先在设备上结束操作。' : '');
+}
+
+function refresh() {
+  fetch('/status.json', {cache: 'no-store'})
+    .then(response => response.json())
+    .then(render)
+    .catch(() => fail('与收音机的连接已断开。'));
+}
+
+function send(action, value) {
+  const body = 'action=' + encodeURIComponent(action) + '&value=' + encodeURIComponent(value);
+  fetch('/remote', {method: 'POST', cache: 'no-store', body: body,
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'}})
+    .then(response => {
+      if(response.ok) setTimeout(refresh, 150);
+      else fail(response.status === 400 ? '频率或参数无效。' : '操作失败，请稍后重试。');
+    })
+    .catch(() => fail('操作失败，请稍后重试。'));
+}
+
+// Accept "103.9" as megahertz and "6230" as kilohertz, as entered on a phone keypad.
+function tuneToTarget() {
+  const text = el('target').value.trim().replace(',', '.');
+  const value = text ? Number(text) : NaN;
+  if(!isFinite(value) || value <= 0) return fail('请输入有效的频率。');
+  const hz = Math.round(el('targetunit').value === 'mhz' ? value * 1000000 : value * 1000);
+  send('frequency', hz);
+}
+
+el('prev').onclick = () => send('station', -1);
+el('next').onclick = () => send('station', 1);
+el('tunedown').onclick = () => send('tune', -1);
+el('tuneup').onclick = () => send('tune', 1);
+el('banddown').onclick = () => send('band', -1);
+el('bandup').onclick = () => send('band', 1);
+el('mode').onclick = () => send('mode', 1);
+el('volumedown').onclick = () => send('volume', -1);
+el('volumeup').onclick = () => send('volume', 1);
+el('tune').onclick = tuneToTarget;
+el('sleep').onchange = () => send('sleep', el('sleep').value);
+el('volumerange').onchange = () => send('volumeset', el('volumerange').value);
+for(const button of searchRow.children) {
+  button.onclick = () => send('search', button.dataset.search);
+}
+
+refresh();
+setInterval(() => { if(!document.hidden) refresh(); }, 2000);
+</SCRIPT>
+)HTML";
+
+#endif // PAGE_REMOTE_H

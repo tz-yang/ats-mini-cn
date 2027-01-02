@@ -17,6 +17,7 @@
 #include "PageMemory.h"
 #include "PageConfig.h"
 #include "PageWiFi.h"
+#include "PageRemote.h"
 #include "PageUpdate.h"
 #include "PagePatches.h"
 
@@ -36,6 +37,26 @@
 static String loginUsername = "";
 static String loginPassword = "";
 static AsyncWebServer server(80);
+
+// Remote control requests are queued by the web task and applied by the main task.
+enum RemoteActionType : uint8_t
+{
+  REMOTE_TUNE,
+  REMOTE_STATION,
+  REMOTE_BAND,
+  REMOTE_MODE,
+  REMOTE_SEARCH,
+  REMOTE_FREQUENCY,
+  REMOTE_VOLUME,
+  REMOTE_VOLUME_SET,
+  REMOTE_SLEEP
+};
+
+struct RemoteAction
+{
+  RemoteActionType type;
+  int32_t value;
+};
 
 static void webSetConfig(AsyncWebServerRequest *request);
 static void webSetWiFi(AsyncWebServerRequest *request);
@@ -59,6 +80,10 @@ static const String webRadioPage();
 static const String webMemoryPage();
 static const String webConfigPage();
 static const String webWiFiPage();
+static const String webRemotePage();
+static void webRemoteAction(AsyncWebServerRequest *request);
+static void webSendStatus(AsyncWebServerRequest *request);
+static bool webApplyRemoteAction(const RemoteAction &action);
 
 // Apply Config settings on the main task, alongside receiver controls.
 static struct
@@ -76,6 +101,34 @@ static struct
 } configSettings;
 
 static std::atomic<int> pendingWiFiMode{-1};
+
+// A short queue keeps quick taps in order; the main task drains it on every loop.
+static constexpr size_t REMOTE_ACTION_CAPACITY = 8;
+
+static struct
+{
+  std::mutex mutex;
+  RemoteAction items[REMOTE_ACTION_CAPACITY];
+  size_t head = 0, count = 0;
+
+  bool push(const RemoteAction &action)
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    if(count >= REMOTE_ACTION_CAPACITY) return false;
+    items[(head + count++) % REMOTE_ACTION_CAPACITY] = action;
+    return true;
+  }
+
+  bool pop(RemoteAction &action)
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    if(!count) return false;
+    action = items[head];
+    head = (head + 1) % REMOTE_ACTION_CAPACITY;
+    count--;
+    return true;
+  }
+} remoteActions;
 
 struct SplashUploadState
 {
@@ -239,7 +292,85 @@ bool webTick()
     netInit(wifiModeIdx);
     redraw = true;
   }
+
+  RemoteAction action;
+  while(remoteActions.pop(action))
+    redraw |= webApplyRemoteAction(action);
   return redraw;
+}
+
+// Apply one remote control action the way the dial and the button would, but
+// keep out of the way while a menu or an editor is open on the receiver.
+static bool webApplyRemoteAction(const RemoteAction &action)
+{
+  if(currentCmd != CMD_NONE) return false;
+
+  // A remote action counts as user activity, so it also wakes the display.
+  if(sleepOn()) sleepOn(false);
+  resetActivityTimers();
+
+  switch(action.type)
+  {
+    case REMOTE_TUNE:
+      doTune((int16_t)action.value);
+      prefsRequestSave(SAVE_CUR_BAND);
+      break;
+
+    case REMOTE_STATION:
+      // Same as one click of the dial in the current search mode.
+      switch(searchMode)
+      {
+        case SEARCH_AUTO:
+          doSeek((int16_t)action.value, (int16_t)action.value);
+          prefsRequestSave(SAVE_CUR_BAND);
+          break;
+        case SEARCH_MEMORY:
+          doMemoryStep((int16_t)action.value);
+          break;
+        default:
+          doTune((int16_t)action.value);
+          prefsRequestSave(SAVE_CUR_BAND);
+          break;
+      }
+      break;
+
+    case REMOTE_BAND:
+      doBand((int16_t)action.value);
+      break;
+
+    case REMOTE_MODE:
+      doMode((int16_t)action.value);
+      break;
+
+    case REMOTE_SEARCH:
+    {
+      // The station list is only offered once the band has stored stations.
+      const uint8_t mode = (uint8_t)action.value;
+      if(mode == SEARCH_MEMORY && !memoryListAvailable()) return false;
+      searchMode = mode;
+      statusShow(searchModeDesc());
+      break;
+    }
+
+    case REMOTE_FREQUENCY:
+      setVfoFrequency(vfoIdx, (uint32_t)action.value);
+      break;
+
+    case REMOTE_VOLUME:
+      doVolume((int16_t)action.value);
+      break;
+
+    case REMOTE_VOLUME_SET:
+      doVolume((int16_t)(action.value - volume));
+      break;
+
+    case REMOTE_SLEEP:
+      currentSleep = (uint16_t)action.value;
+      prefsRequestSave(SAVE_SETTINGS);
+      break;
+  }
+
+  return true;
 }
 
 //
@@ -279,6 +410,15 @@ void webInit()
     request->send(200, "text/html", webWiFiPage());
   });
   server.on("/wifi", HTTP_POST, webSetWiFi);
+
+  server.on("/remote", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    request->send(200, "text/html", webRemotePage());
+  });
+  server.on("/remote", HTTP_POST, webRemoteAction);
+
+  // Live receiver state for the remote page, refreshed while it is open.
+  server.on("/status.json", HTTP_GET, webSendStatus);
 
   // Nearby networks for the setup page: an optional start request, then polls.
   server.on("/wifiscan", HTTP_GET, [] (AsyncWebServerRequest *request) {
@@ -756,6 +896,166 @@ static const String webRadioPage()
   }, {
     {"navigation", [](String &out) { webNavigation(out, "/"); }}
   });
+}
+
+// Escape a receiver string for a JSON value; control characters become spaces.
+static void webAppendJSONText(String &out, const char *text)
+{
+  out += '"';
+  for(; *text; text++)
+  {
+    const char c = *text;
+    if(c == '"' || c == '\\') out += '\\';
+    out += (char)((uint8_t)c < 0x20? ' ' : c);
+  }
+  out += '"';
+}
+
+// Live receiver state for the remote page and its periodic refresh.
+static const String webRemoteStatus()
+{
+  const Band *band = getCurrentBand();
+  const Step *step = getCurrentStep();
+  const char *station = getStationName();
+  // Long station names carry a marker in their first byte.
+  if((uint8_t)station[0] == 0xFF) station++;
+
+  char frequency[24], unit[8];
+  const unsigned long kHz = currentFrequency / 1000;
+  const unsigned int Hz = currentFrequency % 1000;
+  if(currentMode == FM)
+  {
+    snprintf(frequency, sizeof(frequency), "%.2f", currentFrequency / 1000000.0);
+    strcpy(unit, "MHz");
+  }
+  else
+  {
+    if(Hz) snprintf(frequency, sizeof(frequency), "%lu.%03u", kHz, Hz);
+    else snprintf(frequency, sizeof(frequency), "%lu", kHz);
+    strcpy(unit, "kHz");
+  }
+
+  String out;
+  out.reserve(512);
+  out += "{\"freq\":";
+  webAppendJSONText(out, frequency);
+  out += ",\"unit\":";
+  webAppendJSONText(out, unit);
+  out += ",\"hz\":";
+  out += String((unsigned long)currentFrequency);
+  out += ",\"band\":";
+  webAppendJSONText(out, band? band->bandName : "");
+  out += ",\"mode\":";
+  webAppendJSONText(out, bandModeDesc[currentMode]);
+  out += ",\"search\":";
+  webAppendJSONText(out, searchModeDesc());
+  out += ",\"station\":";
+  webAppendJSONText(out, station);
+  out += ",\"step\":";
+  webAppendJSONText(out, step? step->desc : "");
+  out += ",\"searchIndex\":";
+  out += String((int)searchMode);
+  out += ",\"volume\":";
+  out += String((int)volume);
+  out += ",\"rssi\":";
+  out += String((int)rssi);
+  out += ",\"snr\":";
+  out += String((int)snr);
+  out += ",\"battery\":";
+  out += String(webBatteryVoltage(), 2);
+  out += ",\"sleep\":";
+  out += String((int)currentSleep);
+  out += ",\"fm\":";
+  out += (currentMode == FM)? "true" : "false";
+  out += ",\"memories\":";
+  out += memoryListAvailable()? "true" : "false";
+  out += ",\"busy\":";
+  out += (currentCmd != CMD_NONE)? "true" : "false";
+  out += '}';
+  return out;
+}
+
+static const String webRemotePage()
+{
+  return webPage(pageRemote, pageRemoteTitle, {
+    {"title", pageRemoteTitle}
+  }, {
+    {"navigation", [](String &out) { webNavigation(out, "/remote"); }}
+  });
+}
+
+static void webSendStatus(AsyncWebServerRequest *request)
+{
+  if(!webIsAuthenticated(request)) return request->requestAuthentication();
+  AsyncWebServerResponse *response = request->beginResponse(200, "application/json", webRemoteStatus());
+  response->addHeader("Cache-Control", "no-store");
+  request->send(response);
+}
+
+// Accept only a canonical signed integer, so a typo cannot be silently clamped.
+static bool webRemoteNumber(AsyncWebServerRequest *request, int32_t *value)
+{
+  if(!request->hasParam("value", true)) return false;
+  const String &text = request->getParam("value", true)->value();
+  if(!text.length() || text.length() > 9) return false;
+  const bool negative = text[0] == '-';
+  if(negative && text.length() == 1) return false;
+  int32_t number = 0;
+  for(size_t i = negative? 1 : 0; i < text.length(); i++)
+  {
+    if(text[i] < '0' || text[i] > '9') return false;
+    number = number * 10 + text[i] - '0';
+  }
+  *value = negative? -number : number;
+  return true;
+}
+
+static void webRemoteAction(AsyncWebServerRequest *request)
+{
+  if(!webIsAuthenticated(request)) return request->requestAuthentication();
+
+  const auto *param = request->getParam("action", true);
+  if(!param) return request->send(400, "text/plain", "Missing action.");
+  int32_t value = 0;
+  if(!webRemoteNumber(request, &value)) return request->send(400, "text/plain", "Invalid value.");
+
+  // Direction matters, magnitude does not: one tap always moves one step.
+  const int32_t direction = value > 0? 1 : -1;
+  const String &name = param->value();
+  RemoteAction action;
+  if(name == "tune") action = {REMOTE_TUNE, direction};
+  else if(name == "station") action = {REMOTE_STATION, direction};
+  else if(name == "band") action = {REMOTE_BAND, direction};
+  else if(name == "mode") action = {REMOTE_MODE, direction};
+  else if(name == "volume") action = {REMOTE_VOLUME, direction};
+  else if(name == "search")
+  {
+    if(value < SEARCH_MANUAL || value > SEARCH_MEMORY) return request->send(400, "text/plain", "Invalid search mode.");
+    action = {REMOTE_SEARCH, value};
+  }
+  else if(name == "frequency")
+  {
+    // Only the frequencies covered by a band can be selected.
+    bool covered = false;
+    for(int i = 0; !covered && i < getTotalBands(); i++)
+      covered = (uint32_t)value >= bands[i].minimumFreq && (uint32_t)value <= bands[i].maximumFreq;
+    if(!covered) return request->send(400, "text/plain", "Invalid frequency.");
+    action = {REMOTE_FREQUENCY, value};
+  }
+  else if(name == "volumeset")
+  {
+    if(value < 0 || value > 63) return request->send(400, "text/plain", "Invalid volume.");
+    action = {REMOTE_VOLUME_SET, value};
+  }
+  else if(name == "sleep")
+  {
+    if(value < 0 || value > 255) return request->send(400, "text/plain", "Invalid sleep timer.");
+    action = {REMOTE_SLEEP, value};
+  }
+  else return request->send(400, "text/plain", "Unknown action.");
+
+  if(!remoteActions.push(action)) return request->send(503, "text/plain", "The receiver is busy.");
+  request->send(204);
 }
 
 static void webSetMemories(AsyncWebServerRequest *request)

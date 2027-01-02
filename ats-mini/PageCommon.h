@@ -39,6 +39,7 @@ static void webNavigation(String &out, const char *activePage)
 {
   static const struct { const char *name; const char *path; } pages[] =
   {
+    {"遥控", "/remote"},
     {"状态", "/"},
     {"记忆", "/memory"},
     {"配置", "/config"},

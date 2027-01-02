@@ -192,5 +192,7 @@ void doCal(int16_t enc);
 void doStep(int16_t enc);
 void doMode(int16_t enc);
 void doBand(int16_t enc);
+// Tune by whole steps of the current band, as a dial rotation would.
+bool doTune(int16_t enc);
 
 #endif // MENU_H
