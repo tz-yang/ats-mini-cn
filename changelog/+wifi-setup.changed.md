@@ -1,1 +1,1 @@
-The receiver shows its access point name and address when the access point starts, and a phone that joins it lands on the Wi-Fi setup page instead of the control page.
+The receiver shows its access point name and address when the access point starts, and a phone that joins it lands on the Wi-Fi setup page instead of the control page. The setup page lists the nearby networks for a click-to-fill SSID, reports the connection status, and joins the chosen network automatically after saving.

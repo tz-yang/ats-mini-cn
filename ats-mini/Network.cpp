@@ -100,6 +100,18 @@ static uint32_t connectTime = 0;
 
 static bool wifiScanHidden = false;
 
+// Nearby network list requested by the web setup page. The connection state
+// machine owns the radio while it is working, so page scans only run in between.
+#define WEB_SCAN_MAX  12
+static std::atomic<bool> webScanRequest{false};
+static std::atomic<int> webScanCount{-2}; // -2: not scanned yet, -1: running, -3: unavailable
+static struct
+{
+  char ssid[33];
+  int8_t rssi;
+  bool open;
+} webScanNets[WEB_SCAN_MAX];
+
 static void wifiInitAP();
 static void wifiStartScan();
 static void wifiTryNext();
@@ -124,10 +136,102 @@ void netRequestConnect()
   connectRequested.store(true);
 }
 
+void netRequestScan()
+{
+  webScanRequest.store(true);
+}
+
+bool netIsConnecting()
+{
+  return netState == NetState::Scanning || netState == NetState::Probing ||
+         netState == NetState::Connecting || netState == NetState::Retry;
+}
+
+//
+// Nearby networks for the web setup page, as a JavaScript object
+//
+String netScanJSON()
+{
+  int count = webScanCount.load();
+
+  if(count == -2) return "{\"state\":\"idle\"}";
+  if(count == -1) return "{\"state\":\"running\"}";
+  if(count < 0) return "{\"state\":\"unavailable\"}";
+
+  String out;
+  out.reserve(1024);
+  out = "{\"state\":\"done\",\"nets\":[";
+  for(int i = 0; i < count; ++i)
+  {
+    if(i) out += ',';
+    out += "{\"ssid\":\"";
+    for(const char *p = webScanNets[i].ssid; *p; ++p)
+    {
+      // Network names are user data, so quote characters need escaping.
+      if(*p == '"' || *p == '\\') out += '\\';
+      out += *p;
+    }
+    out += "\",\"rssi\":";
+    out += (int)webScanNets[i].rssi;
+    out += ",\"open\":";
+    out += webScanNets[i].open? "true" : "false";
+    out += '}';
+  }
+  out += "]}";
+  return out;
+}
+
+static void wifiWebScanTick()
+{
+  if(webScanRequest.exchange(false))
+  {
+    bool allowed = WiFi.getMode() != WIFI_MODE_NULL && !netIsConnecting();
+
+    webScanCount.store(allowed? -1 : -3);
+    if(allowed)
+    {
+      WiFi.scanDelete();
+      WiFi.scanNetworks(true, false);
+    }
+  }
+
+  if(webScanCount.load() != -1 || netIsConnecting()) return;
+
+  int found = WiFi.scanComplete();
+  if(found == WIFI_SCAN_RUNNING) return;
+  if(found < 0)
+  {
+    webScanCount.store(-3);
+    return;
+  }
+
+  // Copy the results: the connecting state machine may delete them at any time.
+  int stored = 0;
+  for(int i = 0; i < found && stored < WEB_SCAN_MAX; ++i)
+  {
+    String ssid = WiFi.SSID(i);
+    bool duplicate = false;
+
+    for(int j = 0; j < stored && !duplicate; ++j)
+      duplicate = !strcmp(webScanNets[j].ssid, ssid.c_str());
+    if(!ssid.length() || duplicate) continue;
+
+    strncpy(webScanNets[stored].ssid, ssid.c_str(), sizeof(webScanNets[0].ssid) - 1);
+    webScanNets[stored].ssid[sizeof(webScanNets[0].ssid) - 1] = '\0';
+    webScanNets[stored].rssi = (int8_t)WiFi.RSSI(i);
+    webScanNets[stored].open = WiFi.encryptionType(i) == WIFI_AUTH_OPEN;
+    ++stored;
+  }
+  WiFi.scanDelete();
+  webScanCount.store(stored);
+}
+
 bool netTickTime()
 {
   bool changed = false;
   uint32_t now = millis();
+
+  wifiWebScanTick();
 
   if(connectRequested.exchange(false))
   {

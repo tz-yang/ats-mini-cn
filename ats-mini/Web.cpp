@@ -280,6 +280,15 @@ void webInit()
   });
   server.on("/wifi", HTTP_POST, webSetWiFi);
 
+  // Nearby networks for the setup page: an optional start request, then polls.
+  server.on("/wifiscan", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    if(request->hasParam("start")) netRequestScan();
+    AsyncWebServerResponse *response = request->beginResponse(200, "application/json", netScanJSON());
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+  });
+
   server.on("/screenshot.bmp", HTTP_GET, [] (AsyncWebServerRequest *request) {
     if(!webIsAuthenticated(request)) return request->requestAuthentication();
     if(const char *error = webScreenshotAcquire())
@@ -615,7 +624,8 @@ static void webSetWiFi(AsyncWebServerRequest *request)
       String pass = request->getParam(namePASS, true)->value();
       prefs.putString(nameSSID, ssid);
       prefs.putString(namePASS, pass);
-      haveSSID |= ssid != "" && pass != "";
+      // An empty password means an open network, which the receiver can join too.
+      haveSSID |= ssid != "";
     }
   }
 
@@ -626,12 +636,18 @@ static void webSetWiFi(AsyncWebServerRequest *request)
 
   prefs.end();
 
+  // A phone that joined the setup access point expects the receiver to join the
+  // chosen network right away, so leave AP Only once credentials are complete.
+  if(haveSSID && wifiMode == NET_AP_ONLY) wifiMode = NET_AP_CONNECT;
+
   if(wifiMode != wifiModeIdx)
   {
     // Finish the response before switching off or reconfiguring its network.
-    AsyncWebServerResponse *response = request->beginResponse(200, "text/plain",
-      "Settings saved. Wi-Fi mode is changing. Reconnect to the receiver if needed. "
-      "Off and Sync Only do not provide a web interface.");
+    const String message = wifiMode > NET_AP_ONLY ?
+      "设置已保存，正在连接 Wi-Fi 网络，请稍候…" :
+      "设置已保存，正在切换 Wi-Fi 模式。当前页面可能断开。";
+    AsyncWebServerResponse *response = request->beginResponse(200, "text/html",
+      webPage(pageWiFiSaved, pageWiFiTitle, {{"title", pageWiFiTitle}, {"message", message}}));
     response->addHeader("Connection", "close");
     request->onDisconnect([wifiMode]() { pendingWiFiMode.store(wifiMode); });
     request->send(response);
@@ -1012,8 +1028,16 @@ static const String webWiFiPage()
   bool scanHidden = prefs.getBool("wifiscanhidden", false);
   prefs.end();
 
+  // Show the outcome of the connection attempt the setup page just started.
+  String status;
+  if(wifiModeIdx == NET_OFF) status = "已关闭";
+  else if(WiFi.status() == WL_CONNECTED)
+    status = "已连接 " + WiFi.SSID() + " / " + WiFi.localIP().toString();
+  else if(netIsConnecting()) status = "正在连接…";
+  else status = "未连接";
+
   return webPage(pageWiFi, pageWiFiTitle, {
-    {"title", pageWiFiTitle},
+    {"title", pageWiFiTitle}, {"status", status},
     {"username", loginUsername}, {"password", loginPassword},
     {"ssid1", ssid1}, {"pass1", pass1}, {"ssid2", ssid2}, {"pass2", pass2},
     {"ssid3", ssid3}, {"pass3", pass3}, {"scan_hidden", scanHidden? "CHECKED" : ""}
@@ -1021,6 +1045,9 @@ static const String webWiFiPage()
     {"navigation", [](String &out) { webNavigation(out, "/wifi"); }},
     {"wifi_options", [](String &out) {
       webConfigOptions(out, wifiModeDesc, getTotalWiFiModes(), wifiModeIdx);
+    }},
+    {"refresh", [](String &out) {
+      if(netIsConnecting()) out += pageWiFiRefresh;
     }}
   });
 }

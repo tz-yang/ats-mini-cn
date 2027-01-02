@@ -18,6 +18,7 @@ static const char pageStart[] PROGMEM = R"HTML(<!DOCTYPE HTML>
     TD.LABEL { text-align: right; }
     INPUT[type=text], INPUT[type=password], INPUT[type=number], SELECT { width: 95%; padding: 0.5em; }
     INPUT[type=submit] { width: 50%; padding: 0.5em 0; }
+    INPUT[type=button] { padding: 0.5em 1em; }
     .CENTER { text-align: center; }
     .HEAP { color: #888; font-size: 0.75em; text-align: center; margin: 1.5em 0.5em; }
   </STYLE>

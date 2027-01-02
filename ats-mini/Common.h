@@ -388,6 +388,11 @@ bool ntpIsAvailable();
 
 void netSetScanHidden(bool enabled);
 void netRequestConnect();
+// Nearby network scan for the web setup page, and whether a connection attempt
+// is currently in progress.
+void netRequestScan();
+String netScanJSON();
+bool netIsConnecting();
 bool netTickTime();
 
 // Shared receiver control actions. Return whether the display needs updating.

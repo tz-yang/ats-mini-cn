@@ -125,9 +125,8 @@ These steps use the default receiver name. If you renamed the receiver under **C
 1. Enable the **AP Only** mode (the receiver will display its access point name and the 10.1.1.1 address for a few seconds).
 2. Connect to the `ATS-Mini` access point from your phone or computer. There is no internet connection available on this access point. When connecting from a phone, it might be necessary to switch off the mobile data connection and any VPN/firewall software.
 3. Open a browser and visit the following URL: <http://10.1.1.1>. The Wi-Fi setup page opens directly. Alternatively, you can try the mDNS address <http://ats-mini.local> in your browser.
-4. Click the `Wi-Fi` link, enter the network name and password for your access point, and press `Save`.
-5. Switch the Wi-Fi mode to **AP+Connect** or **Connect** (the receiver will briefly show its new dynamic IP address it got from a configured access point).
-6. Connect your phone/computer to the same access point and open the receiver’s new IP address or <http://ats-mini.local> in your browser.
+4. On the Wi-Fi page press `Scan`, click your network name to fill in the SSID, enter the password, and press `Save`. The receiver switches to **AP+Connect** and joins the network, showing the result on the page after a few seconds.
+5. The receiver will briefly show its new dynamic IP address it got from the configured access point. Connect your phone/computer to the same access point and open that address or <http://ats-mini.local> in your browser.
 
 From now on you can switch the modes as you want and connect to your receiver either via the receiver’s internal access point (if enabled, mostly useful when there are no access points around), or via an external access point and a dynamic IP address. The default mDNS address is `ats-mini.local`.
 
@@ -160,7 +159,7 @@ The `Config` page lets you set the UTC date/time manually or from the browser, a
 
 #### Wi-Fi page
 
-The `Wi-Fi` page lets you select the Wi-Fi mode, configure up to three access points the receiver will try to connect to and add optional login and password to protect the memory, settings, Wi-Fi, and firmware update pages. Enable `Scan Hidden SSIDs` only if one of the configured access points does not broadcast its network name; leaving it off makes Wi-Fi connection faster. Changing Wi-Fi mode may disconnect the browser; Off and Sync Only disable the web interface.
+The `Wi-Fi` page shows the current connection status and can `Scan` for the nearby networks; click a network name to fill in its SSID. It also lets you select the Wi-Fi mode, configure up to three access points the receiver will try to connect to and add optional login and password to protect the memory, settings, Wi-Fi, and firmware update pages. Enable `Scan Hidden SSIDs` only if one of the configured access points does not broadcast its network name; leaving it off makes Wi-Fi connection faster. Changing Wi-Fi mode may disconnect the browser; Off and Sync Only disable the web interface.
 
 #### Update page
 
